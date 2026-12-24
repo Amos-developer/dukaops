@@ -74,6 +74,44 @@ class RoleAccessIntegrationTest {
         assertEquals(2, sales.list(principal(owner), null, null, 0, 10).getTotalElements());
         assertEquals(0, new BigDecimal("100.00").compareTo(sales.summary(principal(admin)).revenue()));
     }
+    @Test void salesEndpointsLoadWithoutOptionalFiltersForEveryRole() throws Exception {
+        for (var account : java.util.List.of(owner, admin, manager, staff)) {
+            int expected = policy.businessAdmin(principal(account)) ? 2 : 1;
+            mvc.perform(get("/api/sales/orders").with(user(principal(account))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(expected));
+            mvc.perform(get("/api/sales/orders").with(user(principal(account)))
+                            .param("search", "").param("status", "COMPLETED"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(expected));
+            mvc.perform(get("/api/sales/summary").with(user(principal(account))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.completedSales").value(expected))
+                    .andExpect(jsonPath("$.totalOrders").value(expected));
+        }
+    }
+    @Test void salesSearchAndStatusFiltersPreserveTenantAndBranchScope() throws Exception {
+        orders.saveAndFlush(new SalesOrder(tenant, assigned, owner, "Pending customer", null,
+                OrderStatus.PENDING, BigDecimal.TEN, UUID.randomUUID().toString()));
+        orders.saveAndFlush(new SalesOrder(tenant, hidden, owner, "Hidden pending customer", null,
+                OrderStatus.PENDING, BigDecimal.TEN, UUID.randomUUID().toString()));
+        var otherOwner = account(foreign.getTenant(), UserRole.OWNER);
+        orders.saveAndFlush(new SalesOrder(foreign.getTenant(), foreign, otherOwner, "Foreign pending customer", null,
+                OrderStatus.PENDING, BigDecimal.TEN, UUID.randomUUID().toString()));
+
+        for (var account : java.util.List.of(owner, admin, manager, staff)) {
+            int expected = policy.businessAdmin(principal(account)) ? 2 : 1;
+            mvc.perform(get("/api/sales/orders").with(user(principal(account)))
+                            .param("search", "  cUsToMeR  ").param("status", "PENDING"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(expected))
+                    .andExpect(jsonPath("$.content[0].status").value("PENDING"));
+            mvc.perform(get("/api/sales/orders").with(user(principal(account)))
+                            .param("search", "No matching customer").param("status", "PENDING"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(0));
+        }
+    }
     @Test void ownerCannotAccessAnotherTenantBranch() throws Exception {
         mvc.perform(get("/api/tenants/" + tenant.getId() + "/branches/" + foreign.getId()).with(user(principal(owner)))).andExpect(status().isNotFound());
     }

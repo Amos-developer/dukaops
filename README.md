@@ -272,6 +272,16 @@ Add a new versioned Flyway migration for each schema change. Never edit or delet
 .\mvnw.cmd clean spring-boot:run
 ```
 
+**Docker still runs an old backend:** restarting a container reuses its existing JAR. Rebuild and recreate the backend to include source fixes, including the sales search fix for PostgreSQL `lower(bytea)` errors. If you use the PostgreSQL instance installed on Windows, run this from the repository root:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.windows-db.yml up -d --no-deps --build backend
+```
+
+The override connects the backend to Windows PostgreSQL through `host.docker.internal` and keeps the API on port `8001`. Set `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` to that database's configuration. A backend previously started with `docker compose run --service-ports` must be stopped first to free port `8001`. For the separate database managed by Compose, use `docker compose up -d --build backend` without the Windows override.
+
+The Windows override disables the optional SMTP health check by default, so an unconfigured mail provider does not mark the local application unhealthy. Set `MAIL_HEALTH_ENABLED=true` after configuring SMTP to include mail availability in the health result.
+
 **Migration or schema validation fails:** inspect the startup error and applied migration history before changing anything. Preserve existing data and use additive migrations.
 
 
