@@ -1,6 +1,7 @@
 import { ArrowRight, BarChart3, Boxes, Check, ChevronRight, CircleCheck, ShieldCheck, Store, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import PublicLayout from '../components/layout/PublicLayout'
+import AppScreenshot from '../components/public/AppScreenshot'
 import useScrollReveal from '../hooks/useScrollReveal'
 
 const services = [{ icon: Boxes, title: 'Extract', text: 'Bring products, stock levels, and movements together in one dependable workspace.' }, { icon: Store, title: 'Identify', text: 'Quickly find low-stock products, branch gaps, and the next operational action.' }, { icon: BarChart3, title: 'Optimize', text: 'Use clean inventory insights to make confident purchasing and growth decisions.' }, { icon: Users, title: 'Collaborate', text: 'Give your team clear roles and branch access so everyone can work together with confidence.' }]
@@ -10,8 +11,6 @@ const plans = [
   { name: 'Growth', price: 'TSH 30,000', period: '/ month', detail: 'For growing teams managing more locations', items: ['Up to 3 branches', 'Up to 1,000 products', 'Up to 10 team members', 'Reports and team access'], featured: true },
   { name: 'Scale', price: 'TSH 60,000', period: '/ month', detail: 'For larger businesses and branch networks', items: ['Up to 10 branches', 'Up to 5,000 products', 'Up to 30 team members', 'Reports and inventory tracking'] },
 ]
-
-function ProductPreview() { return <div className="landing-preview"><div className="preview-browser"><span /><span /><span /><small>dukaops / overview · Illustrative preview</small></div><div className="preview-body"><div className="preview-heading"><div><small>THURSDAY, OCT 12</small><strong>Inventory dashboard</strong></div><i>Dashboard preview</i></div><div className="preview-report-search" aria-label="Illustrative report search"><BarChart3 size={14}/><span className="preview-search-typing">Stock movement report</span><span className="preview-search-result"><CircleCheck size={12}/> Report ready</span></div><div className="preview-alerts"><div><b>●</b><small>LOW STOCK</small><strong>12 products</strong><span>Review now →</span></div><div><b>●</b><small>BRANCHES</small><strong>4 locations</strong><span>View summary →</span></div><div><b>●</b><small>MOVEMENTS</small><strong>638 this month</strong><span>See activity →</span></div></div><div className="preview-main"><div><h4>Stock movement</h4><div className="preview-chart"><svg className="preview-animated-line" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M 0 86 L 32 70 L 64 76 L 100 46 L 136 58 L 171 24 L 204 40 L 238 15 L 267 28 L 300 5"/></svg><i /><i /><i /><i /><i /><i /></div></div><div className="preview-side"><h4>Stock by branch</h4><span><b style={{ width: '82%' }} />Main branch</span><span><b style={{ width: '63%' }} />Westlands</span><span><b style={{ width: '44%' }} />Kilimani</span></div></div></div></div> }
 
 export default function LandingPage() {
   const revealRef = useScrollReveal()
@@ -33,7 +32,7 @@ export default function LandingPage() {
           </div>
           <div className="hero-proof"><span><CircleCheck size={16} /> Tenant-safe by design</span><span><ShieldCheck size={16} /> Clear for every team</span></div>
         </div>
-        <div className="hero-dashboard" data-scroll-reveal="" style={{ '--reveal-order': 1 }}><ProductPreview /></div>
+        <div className="hero-dashboard" data-scroll-reveal="" style={{ '--reveal-order': 1 }}><AppScreenshot screen="dashboard" priority /></div>
       </div>
     </section>
 

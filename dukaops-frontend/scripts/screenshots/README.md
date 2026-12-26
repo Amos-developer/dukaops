@@ -1,0 +1,14 @@
+# Public product screenshots
+
+The public previews are browser screenshots of the application's actual `DashboardPage`, `StockMovementsPage` and `InventoryPage`, rendered inside the real `AppShell` with the normal application styles and Stock Cube logo. They use demonstration data, labelled in the public preview captions.
+
+The screenshot studio is development-only, has no production route, and is excluded from the normal Vite build. It seeds an isolated React Query cache, disables fetching, and never signs in, registers an account, or changes backend data.
+
+To refresh screenshots after an interface change:
+
+1. Start the frontend with `npm run dev`.
+2. Open `/scripts/screenshots/index.html?screen=dashboard`, then use `screen=movements` and `screen=inventory`.
+3. Capture the browser viewport at the top of each page. Current captures use a 1280 × 720 viewport. Save JPEGs to `public/screenshots/dashboard.jpg`, `stock-movements.jpg` and `inventory.jpg` respectively.
+4. Check the public landing, login and registration pages at desktop and mobile sizes.
+
+The shared `src/components/public/AppScreenshot.jsx` displays each screenshot with a decorative animated activity strip. The image itself remains static and all activity-strip animation stops when the visitor requests reduced motion. Marketing pages load static assets and do not require an authenticated API session.

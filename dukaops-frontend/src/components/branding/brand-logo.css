@@ -1,0 +1,28 @@
+.brand-logo {
+  display: block;
+  width: auto;
+  height: var(--brand-logo-height, 36px);
+  max-width: 100%;
+  flex-shrink: 0;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.brand-link:focus-visible,
+.public-brand:focus-visible,
+.login-logo:focus-visible {
+  outline: 2px solid #00a69c;
+  outline-offset: 5px;
+  border-radius: 4px;
+}
+
+.sidebar-collapsed .brand-link { justify-content: center; }
+.business-context .brand-logo--symbol { flex-shrink: 0; }

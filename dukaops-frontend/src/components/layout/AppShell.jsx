@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet } from 'react-router-dom'
+import BrandLogo from '../branding/BrandLogo'
 import { useIsFetching, useQuery } from '@tanstack/react-query'
 import { api, clearCredentials } from '../../services/api'
 import { canVisit } from '../../services/permissions'
@@ -36,7 +37,7 @@ export default function AppShell({ children }) {
   return (
     <div className="app-shell">
       <aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${mobileOpen ? 'sidebar-mobile-open' : ''}`}>
-        <div className="brand-row"><div className="brand-mark">D</div><span className="brand-name">Duka<span>Ops</span></span><button className="icon-btn sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18} /></button></div>
+        <div className="brand-row"><Link to="/dashboard" className="brand-link" aria-label="DukaOps dashboard"><BrandLogo variant="inverse" iconOnly={collapsed} size={collapsed ? 32 : 36} /></Link><button className="icon-btn sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18} /></button></div>
         <nav className="main-nav">
           {navGroups.map((group) => <div className="nav-group" key={group.label}>
             <div className="workspace-label"><span>{group.label}</span>{group.label !== 'Overview' && <small>{group.label === 'MVP' ? 'CORE' : 'SOON'}</small>}</div>
@@ -56,7 +57,7 @@ export default function AppShell({ children }) {
         <header className="topbar">
           <div className={`topbar-progress ${isFetching ? 'visible' : ''}`} aria-hidden="true" />
           <button className="icon-btn mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu size={21} /></button>
-          <div className="business-context"><div className="business-logo">D</div><div><strong>DukaOps Demo</strong><span>Business workspace</span></div></div>
+          <div className="business-context"><BrandLogo iconOnly size={30} decorative /><div><strong>DukaOps</strong><span>Business workspace</span></div></div>
           <div className="branch-selector"><Building2 size={15} /><span>Main branch</span><ChevronDown size={14} /></div>
           <div className="search-box"><Search size={17} /><input placeholder="Search products, reports..." aria-label="Search" /></div>
           <div className="topbar-actions"><button className="icon-btn"><Bell size={19} /><span className="notification-dot" /></button><div className="profile"><div className="avatar">{session.data?.email?.slice(0, 2).toUpperCase() || 'U'}</div><div className="profile-copy"><strong>{session.data?.email || 'Account'}</strong><small>{session.data?.role || ''}</small></div><ChevronDown size={15} /></div><button className="logout-top" onClick={logout}><LogOut size={15} /><span>Log out</span></button></div>

@@ -162,6 +162,8 @@ VITE_API_URL=http://localhost:8000/api
 
 Open `http://localhost:5173`. The development server uses a strict port setting, so it fails if `5173` is occupied. Restart Vite after changing environment variables.
 
+Vite also listens on your network interfaces, so a phone on the same network can open `http://<your-computer-IP>:5173`. Run only one frontend on port `5173`. If the Docker frontend is running while you develop with Vite, stop it with `docker compose stop frontend` before `npm run dev`. On Windows, overlapping Docker and Vite listeners can make `localhost` show an old Docker build while the computer's network IP shows the current source. Use a hard refresh after switching servers. When using the Docker frontend instead, rebuild it after source changes with `docker compose up -d --build frontend`.
+
 Register a business through the public registration page, then sign in. Registration passwords require 12–64 characters. `VITE_API_USERNAME` and `VITE_API_PASSWORD` are optional development fallbacks; normal use relies on sign-in. Never embed production credentials in Vite environment variables because they are exposed in the browser bundle.
 
 ## Configuration reference
