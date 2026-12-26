@@ -97,12 +97,15 @@
   .landing-layout .pricing-card { padding: 32px 28px; }
 }
 @media (min-width: 768px) {
+  .landing-layout .landing-hero .hero-section { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-right: clamp(24px, 4vw, 56px); padding-left: clamp(24px, 4vw, 56px); }
+  .landing-layout .hero-copy { max-width: 880px; margin: 0 auto; text-align: center; }
+  .landing-layout .hero-copy h1 { max-width: 880px; }
+  .landing-layout .hero-copy > p { max-width: 640px; margin-right: auto; margin-left: auto; }
+  .landing-layout .hero-rating, .landing-layout .hero-actions, .landing-layout .hero-proof { justify-content: center; }
+  .landing-layout .hero-dashboard { max-width: 1120px; margin: 0 auto; padding: 10px; }
   .landing-layout .services-section,
   .landing-layout .pricing-section,
   .landing-layout .about-section { padding-top: 64px; padding-bottom: 64px; }
-}
-@media (min-width: 1024px) {
-  .landing-layout .landing-hero .hero-section { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); }
 }
 @media (min-width: 1200px) {
   .landing-layout .pricing-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }

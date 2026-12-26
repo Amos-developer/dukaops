@@ -10,17 +10,19 @@
   box-shadow: 0 24px 64px rgba(3, 18, 32, .23);
 }
 
-.product-shot__toolbar { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 8px 12px; background: #f8fbfc; border-bottom: 1px solid #e6eef2; font-size: 10px; font-weight: 600; }
+.product-shot__toolbar { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 10px 16px; background: #f8fbfc; border-bottom: 1px solid #e6eef2; font-size: 12px; font-weight: 600; }
 .product-shot__toolbar b { margin: 0 4px; color: #b2c3cc; font-weight: 400; }
 .product-shot__window-dots { display: flex; gap: 4px; }
 .product-shot__window-dots i { width: 5px; height: 5px; border-radius: 50%; background: #c5d5df; }
-.product-shot__status { display: none; align-items: center; gap: 5px; margin-left: auto; color: #607d8c; font-size: 9px; }
+.product-shot__status { display: none; align-items: center; gap: 5px; margin-left: auto; color: #607d8c; font-size: 11px; }
 .product-shot__status i { width: 5px; height: 5px; background: #00a69c; border-radius: 50%; }
 .product-shot__image { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: #f3f8fb; }
+.product-shot__image-link { display: block; color: inherit; cursor: zoom-in; }
+.product-shot__image-link:focus-visible { outline: 3px solid #00a69c; outline-offset: -3px; }
 .product-shot__activity { display: flex; align-items: center; gap: 16px; min-height: 90px; padding: 16px; border-top: 1px solid #e7eff3; background: linear-gradient(120deg, #fff, #f0faf8); }
 .product-shot__activity-copy { display: grid; grid-template-columns: 6px minmax(0, 1fr); align-items: center; gap: 7px; min-width: 0; flex: 1; }
 .product-shot__activity-copy strong { font-size: 11px; line-height: 1.4; }
-.product-shot__activity-copy small { grid-column: 2; color: #78909e; font-size: 9px; line-height: 1.5; }
+.product-shot__activity-copy small { grid-column: 2; color: #607d8c; font-size: 11px; line-height: 1.5; }
 .product-shot__activity-dot { width: 6px; height: 6px; border-radius: 50%; background: #00a69c; animation: product-shot-pulse 4s ease-out infinite; }
 .product-shot__trend { position: relative; flex: 0 0 30%; height: 52px; overflow: hidden; background: repeating-linear-gradient(to bottom, transparent 0, transparent 16px, rgba(13, 45, 74, .05) 17px); }
 .product-shot__trend svg { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); }
@@ -28,8 +30,10 @@
 .product-shot__area { fill: rgba(0, 166, 156, .09); clip-path: inset(0 100% 0 0); animation: product-shot-fill 14s linear infinite; }
 .product-shot__bars { position: absolute; inset: 6px; display: flex; align-items: flex-end; justify-content: space-around; gap: 3px; }
 .product-shot__bars i { flex: 1; background: #95dfd5; border-radius: 2px 2px 0 0; transform-origin: bottom; animation: product-shot-bars 9s ease-in-out infinite; animation-delay: var(--bar-delay); }
-.product-shot__caption { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; padding: 8px 12px; color: #78909e; background: #f8fbfc; border-top: 1px solid #edf2f5; font-size: 9px; line-height: 1.5; }
-.product-shot__caption span { color: #a4b6c1; }
+.product-shot__caption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 18px; color: #607d8c; background: #f8fbfc; border-top: 1px solid #edf2f5; font-size: 11px; line-height: 1.5; }
+.product-shot__caption a { padding: 4px 0; color: #087f86; font-weight: 700; text-decoration: none; }
+.product-shot__caption a:hover { text-decoration: underline; }
+.product-shot__caption a:focus-visible { outline: 2px solid #00a69c; outline-offset: 4px; border-radius: 2px; }
 .login-promo .product-shot { margin: 28px 0; }
 
 @keyframes product-shot-draw { 0%, 5% { stroke-dashoffset: 1; opacity: 1; } 78%, 95% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
@@ -37,17 +41,27 @@
 @keyframes product-shot-bars { 0%, 100% { transform: scaleY(.35); } 25% { transform: scaleY(1); } 50% { transform: scaleY(.5); } 75% { transform: scaleY(.9); } }
 @keyframes product-shot-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0, 166, 156, 0); } 35% { box-shadow: 0 0 0 5px rgba(0, 166, 156, .12); } }
 
-@media (min-width: 400px) { .product-shot__status { display: inline-flex; } .product-shot__activity { padding: 18px 20px; } .product-shot__activity-copy strong { font-size: 12px; } }
-@media (max-width: 800px) {
-  .login-page .login-promo { display: flex; gap: 4px; margin: 0 12px 12px; padding: 28px 18px; }
-  .login-page .promo-copy h2 { max-width: none; font-size: 28px; }
-  .login-page .promo-copy > span { max-width: none; }
-  .login-page .login-promo .product-shot { margin: 22px 0; }
+@media (max-width: 767.98px) {
+  .landing-layout .hero-dashboard, .login-page .login-promo, .product-shot { display: none; }
 }
-@media (min-width: 801px) {
-  .login-page .login-card { grid-template-columns: minmax(0, .92fr) minmax(0, 1fr); }
-  .login-page .login-form-panel { min-width: 0; }
-  .login-page .login-promo { padding-right: clamp(24px, 3vw, 44px); padding-left: clamp(24px, 3vw, 44px); }
+@media (min-width: 768px) {
+  .product-shot__status { display: inline-flex; }
+  .product-shot__activity { padding: 20px 24px; }
+  .product-shot__activity-copy strong { font-size: 14px; }
+  .login-page .login-promo { display: flex; padding: 32px; }
+  .login-page .promo-copy h2 { max-width: 540px; }
+  .login-page .promo-copy > span { max-width: 520px; font-size: 13px; }
+}
+@media (min-width: 768px) and (max-width: 1099.98px) {
+  .login-page .login-card { display: block; }
+  .login-page .login-form-panel { min-height: auto; padding: 32px; }
+  .login-page .login-form-content { margin: 48px auto; }
+  .login-page .login-promo { margin: 0 24px 24px; }
+}
+@media (min-width: 1100px) {
+  .login-page .login-card { grid-template-columns: minmax(360px, .8fr) minmax(0, 1.4fr); }
+  .login-page .login-form-panel { min-width: 0; padding-right: clamp(28px, 3.5vw, 64px); padding-left: clamp(28px, 3.5vw, 64px); }
+  .login-page .login-promo { padding-right: 24px; padding-left: 24px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .product-shot__line, .product-shot__area, .product-shot__bars i, .product-shot__activity-dot { animation: none; }

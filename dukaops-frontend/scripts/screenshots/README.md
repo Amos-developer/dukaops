@@ -9,6 +9,6 @@ To refresh screenshots after an interface change:
 1. Start the frontend with `npm run dev`.
 2. Open `/scripts/screenshots/index.html?screen=dashboard`, then use `screen=movements` and `screen=inventory`.
 3. Capture the browser viewport at the top of each page. Current captures use a 1280 × 720 viewport. Save JPEGs to `public/screenshots/dashboard.jpg`, `stock-movements.jpg` and `inventory.jpg` respectively.
-4. Check the public landing, login and registration pages at desktop and mobile sizes.
+4. Check the public landing, login and registration pages at desktop, tablet and phone sizes. Screenshot sections are hidden below 768 pixels. On tablets the previews use the full available width, including below the authentication forms; on desktops authentication previews have a wider column.
 
-The shared `src/components/public/AppScreenshot.jsx` displays each screenshot with a decorative animated activity strip. The image itself remains static and all activity-strip animation stops when the visitor requests reduced motion. Marketing pages load static assets and do not require an authenticated API session.
+The shared `src/components/public/AppScreenshot.jsx` displays each screenshot with a decorative animated activity strip and links to open the original image at full size. The image itself remains static and all activity-strip animation stops when the visitor requests reduced motion. Marketing pages load static assets and do not require an authenticated API session.
