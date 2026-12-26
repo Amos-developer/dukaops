@@ -139,6 +139,10 @@ The backend listens at `http://localhost:8000`. Its health endpoint is `http://l
 
 Environment variables above apply to the current terminal session. Override the development password fallback in `application.properties`; do not use it for a deployed environment.
 
+**Windows PostgreSQL and WSL:** `localhost:5432` in WSL can reach a different database, such as the Compose container. A `postgres` account that works in Windows may not exist in that separate database. Docker's `host.docker.internal` address working inside a container also does not guarantee that the same address is reachable directly from WSL. If that route times out, run Maven from Windows PowerShell with a Windows JDK 21 and the Windows database settings shown above.
+
+Maven does not automatically load the root `.env` file. Set database variables in the terminal that starts Maven, and use the PostgreSQL account password rather than the WSL `sudo` password. For local development without SMTP, `$env:MANAGEMENT_HEALTH_MAIL_ENABLED = 'false'` disables the optional mail health check without changing database health checks.
+
 ### 4. Configure and start the frontend
 
 In a second terminal:
