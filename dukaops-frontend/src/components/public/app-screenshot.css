@@ -34,7 +34,7 @@
 .product-shot__caption a { padding: 4px 0; color: #087f86; font-weight: 700; text-decoration: none; }
 .product-shot__caption a:hover { text-decoration: underline; }
 .product-shot__caption a:focus-visible { outline: 2px solid #00a69c; outline-offset: 4px; border-radius: 2px; }
-.login-promo .product-shot { margin: 28px 0; }
+.login-promo .product-shot { max-width: 560px; align-self: center; margin: 28px 0; }
 
 @keyframes product-shot-draw { 0%, 5% { stroke-dashoffset: 1; opacity: 1; } 78%, 95% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes product-shot-fill { 0%, 5% { clip-path: inset(0 100% 0 0); opacity: 1; } 78%, 95% { clip-path: inset(0 0 0 0); opacity: 1; } 100% { clip-path: inset(0 0 0 0); opacity: 0; } }
@@ -59,9 +59,9 @@
   .login-page .login-promo { margin: 0 24px 24px; }
 }
 @media (min-width: 1100px) {
-  .login-page .login-card { grid-template-columns: minmax(360px, .8fr) minmax(0, 1.4fr); }
-  .login-page .login-form-panel { min-width: 0; padding-right: clamp(28px, 3.5vw, 64px); padding-left: clamp(28px, 3.5vw, 64px); }
-  .login-page .login-promo { padding-right: 24px; padding-left: 24px; }
+  .login-page .login-card { grid-template-columns: minmax(0, .92fr) minmax(0, 1fr); }
+  .login-page .login-form-panel { min-width: 0; padding-right: clamp(32px, 7vw, 110px); padding-left: clamp(32px, 7vw, 110px); }
+  .login-page .login-promo { padding-right: clamp(24px, 3vw, 44px); padding-left: clamp(24px, 3vw, 44px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .product-shot__line, .product-shot__area, .product-shot__bars i, .product-shot__activity-dot { animation: none; }

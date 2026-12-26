@@ -102,10 +102,18 @@
   .landing-layout .hero-copy h1 { max-width: 880px; }
   .landing-layout .hero-copy > p { max-width: 640px; margin-right: auto; margin-left: auto; }
   .landing-layout .hero-rating, .landing-layout .hero-actions, .landing-layout .hero-proof { justify-content: center; }
-  .landing-layout .hero-dashboard { max-width: 1120px; margin: 0 auto; padding: 10px; }
+  .landing-layout .hero-dashboard { max-width: 680px; margin: 0 auto; padding: 14px; }
   .landing-layout .services-section,
   .landing-layout .pricing-section,
   .landing-layout .about-section { padding-top: 64px; padding-bottom: 64px; }
+}
+@media (min-width: 1024px) {
+  .landing-layout .landing-hero .hero-section { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); max-width: 1380px; gap: 28px; padding-right: clamp(20px, 6vw, 90px); padding-left: clamp(20px, 6vw, 90px); }
+  .landing-layout .hero-copy { max-width: 520px; margin: 0; text-align: left; }
+  .landing-layout .hero-copy h1 { max-width: 520px; font-size: clamp(42px, 4.2vw, 64px); }
+  .landing-layout .hero-copy > p { margin-right: 0; margin-left: 0; }
+  .landing-layout .hero-rating, .landing-layout .hero-actions, .landing-layout .hero-proof { justify-content: flex-start; }
+  .landing-layout .hero-dashboard { max-width: 680px; margin: 0; }
 }
 @media (min-width: 1200px) {
   .landing-layout .pricing-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
