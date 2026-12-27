@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { assignableRoles, canAccessSettings, canManageMember, canVisit, homePath, canUsePurchases, canManagePurchases } from './permissions.js'
+import { assignableRoles, canAccessSettings, canManageMember, canVisit, homePath, canUsePurchases, canManagePurchases, canUseTransfers, canApproveTransfers } from './permissions.js'
 
 const matrix = {
   OWNER: ['/dashboard','/inventory','/products','/movements','/sales','/branches','/team','/customers','/reports','/settings','/help'],
@@ -12,6 +12,12 @@ test('purchase access distinguishes receiving from order and payment management'
   for (const role of ['OWNER','ADMIN','MANAGER','STAFF',undefined]) {
     assert.equal(canUsePurchases(role), ['OWNER','ADMIN','MANAGER'].includes(role))
     assert.equal(canManagePurchases(role), ['OWNER','ADMIN'].includes(role))
+  }
+})
+test('transfers require an inventory operator and approvals require a business administrator', () => {
+  for (const role of ['OWNER','ADMIN','MANAGER','STAFF',undefined]) {
+    assert.equal(canUseTransfers(role), ['OWNER','ADMIN','MANAGER'].includes(role))
+    assert.equal(canApproveTransfers(role), ['OWNER','ADMIN'].includes(role))
   }
 })
 for (const [role, allowed] of Object.entries(matrix)) {

@@ -70,6 +70,27 @@ The project is under active development. Local development uses PostgreSQL and r
 
 Notification settings currently store preferences; automated alert generation and email delivery are not implemented. Subscription and billing information is explicitly unavailable. Customer-linked purchase history is not yet implemented. Supplier purchases now connect suppliers, ordered products, branch receipts, and recorded payments; a separate preferred-supplier product catalogue is not yet implemented.
 
+## Branch transfers
+
+Open **Inventory → Transfers**. The sidebar is unchanged, and the original inventory page is available in the Stock tab.
+
+| Action | OWNER / ADMIN | MANAGER | STAFF |
+| --- | --- | --- | --- |
+| View transfers | All business branches | Source or destination is assigned | No |
+| Request transfers | Any active source branch | Assigned active source branch | No |
+| Approve | Yes | No | No |
+| Dispatch approved transfers | Yes | Assigned source branch | No |
+| Receive dispatched transfers | Yes | Assigned destination branch | No |
+| Cancel before dispatch | Requested or approved | Own request, before approval, with source access | No |
+
+Workflow: **REQUESTED → APPROVED → IN_TRANSIT → PARTIAL → RECEIVED**. Full receiving skips PARTIAL. Requesting and approving neither reserve nor change stock. Dispatch rechecks current stock and deducts the full transfer quantities with `TRANSFER_OUT` movements. Receipt adds only the quantities actually received with `TRANSFER_IN` movements; remaining goods stay in transit and are excluded from available stock. Receive deliveries from the transfer, not the general Inventory receiving form. Cancellation is unavailable after dispatch. Notes can record delivery shortages; this version does not write off missing goods, reverse dispatch, edit requests or support partial dispatch. An unresolved shortage stays visible in transit until resolved operationally.
+
+Managers select destinations from minimal tenant branch ID/name choices without gaining access to those branches' inventory. Source product availability and every mutation remain branch-scoped. Staff cannot use transfer APIs, including direct requests. Purchase receipts and normal stock operations remain available under their existing policies.
+
+Migration **V20** adds transfers, item snapshots and event history with tenant-consistent foreign keys. Quantities allow three decimal places. Every submitted operation requires a UUID `requestKey`; retry identical payloads with the same key. Changed payloads require a new key. Branch locks use a consistent order, and stock, movements, status and events commit together. Products referenced by transfers cannot be deleted; archive them instead.
+
+Endpoints: `GET/POST /api/transfers`, `GET /api/transfers/options?sourceBranchId=<optional UUID>`, `GET /api/transfers/{id}`, and `POST /api/transfers/{id}/approve`, `/dispatch`, `/receipts`, `/cancel`. Lists support branch, status, search and ten-record pages. Details include permitted actions for the authenticated user. Regression coverage is in `TransferIntegrationTest`. The development studio supports `screen=transfers`, `role`, `transferStatus`, and `direction=incoming` for inspecting the real interface with demonstration data.
+
 ## Supplier purchases
 
 Open **Customers & suppliers → Suppliers → Purchases**. The sidebar keeps its existing structure. Managers see the existing contact navigation item as **Suppliers**, opening Purchases without exposing the customer or supplier directory.

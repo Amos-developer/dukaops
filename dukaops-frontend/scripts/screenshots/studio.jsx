@@ -14,7 +14,7 @@ import ReportsPage from '../../src/views/ReportsPage'
 import SalesPage from '../../src/views/SalesPage'
 import ContactsPage from '../../src/views/ContactsPage'
 import { FeedbackProvider } from '../../src/components/ui/FeedbackProvider'
-import { businessAdmin, canVisit, homePath, roleLabel } from '../../src/services/permissions'
+import { businessAdmin, canVisit, canUseTransfers, homePath, roleLabel } from '../../src/services/permissions'
 import { reportFilters } from '../../src/services/reportParams'
 import { branches, categoryInventory, dashboard, inventory, products, user } from './fixtures'
 import 'bootstrap/dist/css/bootstrap.min.css'
@@ -86,10 +86,18 @@ if (import.meta.env.DEV) {
   client.setQueryData(['purchase',purchase.id],purchase)
   client.setQueryData(['purchase-suppliers'],{content:[{id:'demo-supplier',businessName:'Kariakoo Wholesale',status:'ACTIVE'}]})
   client.setQueryData(['purchase-products'],products)
+  const transferStatus = ['REQUESTED','APPROVED','IN_TRANSIT','PARTIAL','RECEIVED','CANCELLED'].includes(params.get('transferStatus')) ? params.get('transferStatus') : 'PARTIAL'
+  const incoming = params.get('direction') === 'incoming'
+  const sourceBranch = branches[incoming ? 1 : 0], destinationBranch = branches[incoming ? 0 : 1]
+  const transfer = { id:'e451685c-5a0d-4e27-ade7-8287d085409a', sourceBranchId:sourceBranch.id,destinationBranchId:destinationBranch.id,sourceBranchName:sourceBranch.name,destinationBranchName:destinationBranch.name,createdBy:account.userId,reference:'RESTOCK-042',notes:'Deliver to the branch receiving desk.',status:transferStatus,createdAt:'2026-12-27T08:00:00Z',updatedAt:'2026-12-27T11:00:00Z',items:products.slice(0,2).map(product=>({productId:product.id,productName:product.name,sku:product.sku,quantity:20,received:transferStatus==='RECEIVED'?20:transferStatus==='PARTIAL'?8:0})),events:[{kind:'REQUESTED',performedBy:'Demo Manager',lineCount:2,createdAt:'2026-12-27T08:00:00Z'},{kind:'APPROVED',performedBy:'Demo Owner',lineCount:0,createdAt:'2026-12-27T09:00:00Z'},{kind:'DISPATCHED',performedBy:'Demo Manager',lineCount:2,createdAt:'2026-12-27T10:00:00Z'},{kind:'RECEIVED',performedBy:'Demo Manager',lineCount:2,notes:'First delivery received. Remaining boxes are still on the way.',createdAt:'2026-12-27T11:00:00Z'}].slice(0,transferStatus==='REQUESTED'?1:transferStatus==='APPROVED'?2:transferStatus==='IN_TRANSIT'?3:4),permissions:{canApprove:businessAdmin(role)&&transferStatus==='REQUESTED',canDispatch:(businessAdmin(role)||!incoming)&&transferStatus==='APPROVED',canReceive:(businessAdmin(role)||incoming)&&['IN_TRANSIT','PARTIAL'].includes(transferStatus),canCancel:['REQUESTED','APPROVED'].includes(transferStatus)&&(businessAdmin(role)||(!incoming&&transferStatus==='REQUESTED'))} }
+  client.setQueryData(['transfers',{branchId:'',status:'',search:'',page:0}],{content:[transfer],totalElements:1,totalPages:1,page:0,summary:{awaitingApproval:transferStatus==='REQUESTED'?1:0,inTransit:['IN_TRANSIT','PARTIAL'].includes(transferStatus)?1:0,completed:transferStatus==='RECEIVED'?1:0}})
+  client.setQueryData(['transfer',transfer.id],transfer)
+  client.setQueryData(['transfer-options',''],{sourceBranches:visibleBranches,destinationBranches:branches,products:[]})
+  for(const branch of visibleBranches) client.setQueryData(['transfer-options',branch.id],{sourceBranches:visibleBranches,destinationBranches:branches,products:products.slice(0,2).map(product=>({productId:product.id,productName:product.name,sku:product.sku,available:30}))})
   const requestedScreen = params.get('screen') || 'dashboard'
-  const screen = canVisit(role,requestedScreen==='purchases'?'/customers':`/${requestedScreen}`) ? requestedScreen : homePath(role).slice(1)
-  const pages = { dashboard:DashboardPage,inventory:InventoryPage,movements:StockMovementsPage,products:ProductsPage,branches:BranchesPage,team:TeamPage,settings:SettingsPage,reports:ReportsPage,sales:SalesPage,purchases:ContactsPage }
+  const screen = requestedScreen==='transfers' ? (canUseTransfers(role)?'transfers':'inventory') : canVisit(role,requestedScreen==='purchases'?'/customers':`/${requestedScreen}`) ? requestedScreen : homePath(role).slice(1)
+  const pages = { dashboard:DashboardPage,inventory:InventoryPage,transfers:InventoryPage,movements:StockMovementsPage,products:ProductsPage,branches:BranchesPage,team:TeamPage,settings:SettingsPage,reports:ReportsPage,sales:SalesPage,purchases:ContactsPage }
   const Page = pages[screen] || InventoryPage
   const section = params.get('section')
-  createRoot(document.getElementById('root')).render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[screen==='purchases'?'/customers?type=suppliers&tab=purchases':`/${screen}${section ? `?section=${section}` : ''}`]}><FeedbackProvider><AppShell><Page /></AppShell></FeedbackProvider></MemoryRouter></QueryClientProvider>)
+  createRoot(document.getElementById('root')).render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[screen==='transfers'?'/inventory?tab=transfers':screen==='purchases'?'/customers?type=suppliers&tab=purchases':`/${screen}${section ? `?section=${section}` : ''}`]}><FeedbackProvider><AppShell><Page /></AppShell></FeedbackProvider></MemoryRouter></QueryClientProvider>)
 }

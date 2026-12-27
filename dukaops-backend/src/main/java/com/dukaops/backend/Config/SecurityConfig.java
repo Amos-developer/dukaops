@@ -45,6 +45,8 @@ public class SecurityConfig {
                 ).permitAll()
                 .requestMatchers("/api/settings/subscription", "/api/billing/**").hasRole("OWNER")
                 .requestMatchers("/api/refunds/**", "/api/sales/refunds/**").denyAll()
+                .requestMatchers(HttpMethod.POST, "/api/transfers/*/approve").hasAnyRole("OWNER", "ADMIN")
+                .requestMatchers("/api/transfers", "/api/transfers/**").hasAnyRole("OWNER", "ADMIN", "MANAGER")
                 .requestMatchers("/api/purchases", "/api/purchases/**").hasAnyRole("OWNER", "ADMIN", "MANAGER")
                 .requestMatchers("/api/messaging/**").hasAnyRole("OWNER", "ADMIN")
                 .requestMatchers("/api/tenants", "/api/tenants/").denyAll()

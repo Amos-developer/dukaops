@@ -46,3 +46,27 @@ test('purchase conflicts show the backend explanation', async t => {
   mockRequest(t, JSON.stringify({ message: 'Only unreceived, unpaid orders can be cancelled.' }), 409, 'application/json')
   await assert.rejects(api.cancelPurchase('purchase-id'), /Only unreceived, unpaid orders/)
 })
+test('transfer dispatch and receipt requests preserve their operation keys', async t => {
+  const requests = mockRequest(t, JSON.stringify({ id:'transfer-id' }), 200, 'application/json')
+  await api.dispatchTransfer('transfer-id', { requestKey:'dispatch-key' })
+  const receipt = { requestKey:'receipt-key', notes:'Partial delivery', items:[{ productId:'product-id', quantity:'1.125' }] }
+  await api.receiveTransfer('transfer-id', receipt)
+  assert.equal(new URL(requests[0].url).pathname, '/api/transfers/transfer-id/dispatch')
+  assert.deepEqual(JSON.parse(requests[0].options.body), { requestKey:'dispatch-key' })
+  assert.equal(new URL(requests[1].url).pathname, '/api/transfers/transfer-id/receipts')
+  assert.deepEqual(JSON.parse(requests[1].options.body), receipt)
+})
+test('transfer filters and source stock requests use the selected branch', async t => {
+  const requests = mockRequest(t, '{}', 200, 'application/json')
+  await api.transfers({ branchId:'assigned-branch', status:'IN_TRANSIT', search:'City', page:2 })
+  await api.transferOptions('assigned-branch')
+  const url = new URL(requests[0].url)
+  assert.equal(url.searchParams.get('branchId'), 'assigned-branch')
+  assert.equal(url.searchParams.get('status'), 'IN_TRANSIT')
+  assert.equal(url.searchParams.get('page'), '2')
+  assert.equal(new URL(requests[1].url).searchParams.get('sourceBranchId'), 'assigned-branch')
+})
+test('transfer shortages show a useful backend explanation', async t => {
+  mockRequest(t, JSON.stringify({ message:'Insufficient source stock. Refresh stock and try again.' }), 400, 'application/json')
+  await assert.rejects(api.dispatchTransfer('transfer-id', { requestKey:'retry' }), /Insufficient source stock/)
+})

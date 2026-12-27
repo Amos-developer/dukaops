@@ -26,6 +26,11 @@ public class ProductService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the business owner can delete products.");
         Product product = findProduct(actor.getTenantId(), productId);
         entityManager.lock(product, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        Number transferReferences = (Number) entityManager.createNativeQuery(
+                "SELECT count(*) FROM stock_transfer_items WHERE tenant_id = :tenantId AND product_id = :productId")
+                .setParameter("tenantId", actor.getTenantId()).setParameter("productId", productId).getSingleResult();
+        if (transferReferences.longValue() > 0) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "This product has transfer history. Archive it instead.");
         Number purchaseReferences = (Number) entityManager.createNativeQuery(
                 "SELECT count(*) FROM purchase_items WHERE tenant_id = :tenantId AND product_id = :productId")
                 .setParameter("tenantId", actor.getTenantId()).setParameter("productId", productId).getSingleResult();

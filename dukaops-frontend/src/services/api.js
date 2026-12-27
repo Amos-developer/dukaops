@@ -79,6 +79,10 @@ async function apiRequest(path, method, payload) {
     const failure = await response.json().catch(() => null)
     throw new Error(failure?.message || (response.status === 409 ? 'This order changed. Refresh it before trying again.' : 'We could not save this purchase. Check the details and try again.'))
   }
+  if (path.startsWith('/transfers') && !response.ok) {
+    const failure = await response.json().catch(() => null)
+    throw new Error(failure?.message || 'We could not save this transfer. Refresh it and check the details before trying again.')
+  }
   if (response.status === 400) throw new Error('Please review the form details and try again.')
   if (path.startsWith('/messaging/')) {
     if (response.status === 503) throw new Error('SMS is not configured. Ask your system administrator to enable it.')
@@ -107,6 +111,14 @@ async function apiFetchCollection(path) {
 }
 
 export const api = {
+  transfers: (filters = {}) => apiFetch(`/transfers?${new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ''))}`),
+  transfer: id => apiFetch(`/transfers/${id}`),
+  transferOptions: (sourceBranchId = '') => apiFetch(`/transfers/options${sourceBranchId ? `?${new URLSearchParams({ sourceBranchId })}` : ''}`),
+  createTransfer: payload => apiRequest('/transfers', 'POST', payload),
+  approveTransfer: (id, payload) => apiRequest(`/transfers/${id}/approve`, 'POST', payload),
+  dispatchTransfer: (id, payload) => apiRequest(`/transfers/${id}/dispatch`, 'POST', payload),
+  receiveTransfer: (id, payload) => apiRequest(`/transfers/${id}/receipts`, 'POST', payload),
+  cancelTransfer: (id, payload) => apiRequest(`/transfers/${id}/cancel`, 'POST', payload),
   purchases: (filters = {}) => apiFetch(`/purchases?${new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ''))}`),
   purchase: id => apiFetch(`/purchases/${id}`),
   createPurchase: payload => apiRequest('/purchases', 'POST', payload),
