@@ -12,3 +12,9 @@ To refresh screenshots after an interface change:
 4. Check the public landing, login and registration pages at desktop, tablet and phone sizes. Screenshot sections are hidden below 768 pixels. On tablets the previews use the full available width, including below the authentication forms; on desktops authentication previews have a wider column.
 
 The shared `src/components/public/AppScreenshot.jsx` displays each screenshot with a decorative animated activity strip and links to open the original image at full size. The image itself remains static and all activity-strip animation stops when the visitor requests reduced motion. Marketing pages load static assets and do not require an authenticated API session.
+
+## Role workspace review
+
+Add `role=OWNER`, `ADMIN`, `MANAGER` or `STAFF` to the studio URL. For example, `/scripts/screenshots/index.html?screen=inventory&role=STAFF`. Supported screens also include `products`, `branches`, `team`, `settings`, `reports` and `sales`. Use `section=profile` or `section=security` for personal settings. A role requesting a restricted screen is shown its permitted home screen instead.
+
+The studio renders the actual app components with role-specific demonstration data and an isolated query cache. Use it to inspect layouts and open forms without submitting them. Submitting a form is not part of the screenshot workflow. Permission enforcement is verified separately by backend integration tests and frontend permission tests; the studio does not change real users or branch assignments.

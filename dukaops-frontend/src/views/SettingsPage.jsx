@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { businessAdmin, canAccessSettings } from '../services/permissions'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, UserRound, ShieldCheck, SlidersHorizontal, Bell, CreditCard } from 'lucide-react'
 import { api, getStoredCredentials, saveCredentials } from '../services/api'
@@ -9,9 +11,13 @@ import CustomerSmsPanel from '../components/settings/CustomerSmsPanel'
 const sections = [ ['business', 'Business Profile', Building2], ['profile', 'My Profile', UserRound], ['security', 'Security', ShieldCheck], ['preferences', 'Business Preferences', SlidersHorizontal], ['notifications', 'Notifications', Bell], ['subscription', 'Subscription & Billing', CreditCard] ]
 
 export default function SettingsPage() {
-  const [section, setSection] = useState('business')
+  const [params, setParams] = useSearchParams()
   const session = useQuery({ queryKey: ['session'], queryFn: api.currentUser })
-  return <section className="settings-page"><header><h1>Settings</h1><p>Manage your business, account and system preferences.</p></header><div className="settings-layout"><nav aria-label="Settings sections">{sections.filter(([key]) => key !== 'subscription' || session.data?.role === 'OWNER').map(([key, label, Icon]) => <button key={key} className={section === key ? 'active' : ''} onClick={() => setSection(key)}><Icon size={16}/>{label}</button>)}{['OWNER', 'ADMIN'].includes(session.data?.role) && <button className={section === 'sms' ? 'active' : ''} onClick={() => setSection('sms')}><Bell size={16}/>Customer SMS</button>}</nav>{section === 'sms' ? <CustomerSmsPanel/> : <SettingsPanel key={section} section={section}/>}</div></section>
+  const role = session.data?.role
+  const requested = params.get('section')
+  const section = canAccessSettings(role, requested) ? requested : businessAdmin(role) ? 'business' : 'profile'
+  const setSection = key => setParams({ section: key }, { replace: true })
+  return <section className="settings-page"><header><h1>{businessAdmin(role) ? 'Settings' : 'My account'}</h1><p>{businessAdmin(role) ? 'Manage your business settings and personal account.' : 'Manage your profile and keep your account secure.'}</p></header><div className="settings-layout"><nav aria-label="Settings sections">{sections.filter(([key]) => canAccessSettings(role, key)).map(([key, label, Icon]) => <button key={key} className={section === key ? 'active' : ''} aria-current={section === key ? 'page' : undefined} onClick={() => setSection(key)}><Icon size={16}/>{label}</button>)}{canAccessSettings(role, 'sms') && <button className={section === 'sms' ? 'active' : ''} onClick={() => setSection('sms')}><Bell size={16}/>Customer SMS</button>}</nav>{section === 'sms' ? <CustomerSmsPanel/> : <SettingsPanel key={section} section={section}/>}</div></section>
 }
 
 function SettingsPanel({ section }) {

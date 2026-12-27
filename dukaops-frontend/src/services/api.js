@@ -1,4 +1,5 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
+const viteEnv = import.meta.env || {}
+const API_URL = viteEnv.VITE_API_URL || 'http://localhost:8000/api'
 const credentialKey = 'dukaops.credentials'
 
 export function getStoredCredentials() {
@@ -18,8 +19,8 @@ export function clearCredentials() {
 
 function authHeaders() {
   const stored = getStoredCredentials()
-  const username = stored?.email || import.meta.env.VITE_API_USERNAME
-  const password = stored?.password || import.meta.env.VITE_API_PASSWORD
+  const username = stored?.email || viteEnv.VITE_API_USERNAME
+  const password = stored?.password || viteEnv.VITE_API_PASSWORD
   if (!username || !password) return {}
   return { Authorization: `Basic ${btoa(`${username}:${password}`)}` }
 }
@@ -61,7 +62,7 @@ export async function apiFetch(path) {
     throw new Error('Invitation listing is unavailable on the running server. Please restart the backend with the latest application version.')
   }
   if (!response.ok) throw new Error('Something went wrong while processing your request.')
-  return response.json()
+  return response.headers.get('content-type')?.includes('text/csv') ? response.text() : response.json()
 }
 
 async function apiRequest(path, method, payload) {
@@ -158,5 +159,5 @@ export const api = {
   updateContact: (type, id, payload) => apiRequest(`/contacts/${type}/${id}`, 'PUT', payload),
   updateContactStatus: (type, id, status) => apiRequest(`/contacts/${type}/${id}/status?status=${status}`, 'PATCH'),
   report: (type, params = {}) => { const query = new URLSearchParams(); Object.entries(params).forEach(([key, value]) => { if (value) query.set(key, value) }); return apiFetch(`/reports/${type}${query.toString() ? `?${query}` : ''}`) },
-  exportReport: (type = 'sales', branchId) => apiFetch(`/reports/export?type=${encodeURIComponent(type)}${branchId ? `&branchId=${branchId}` : ''}`),
+  exportReport: (type = 'sales', branchId, filters = {}) => apiFetch(`/reports/export?${new URLSearchParams({ ...filters, type, ...(branchId ? { branchId } : {}) })}`),
 }

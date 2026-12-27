@@ -213,7 +213,7 @@ Existing roles are OWNER, ADMIN, MANAGER, and STAFF. Backend services enforce ro
 | Subscription/billing information | Yes, where available | No | No | No |
 | Change own profile/password | Yes | Yes | Yes | Yes |
 
-Product deletion remains owner-only and is blocked when stock or transaction history exists. Ownership changes are outside ordinary user-management endpoints. Tenant enumeration is disabled. React hides restricted navigation and disables unauthorized controls; backend authorization remains authoritative. No new roles or schema migrations are needed for this policy.
+Product deletion remains owner-only and is blocked when stock or transaction history exists. Ownership changes are outside ordinary user-management endpoints. Administrators cannot demote, suspend or change branch access for another administrator. Tenant enumeration is disabled. React hides restricted navigation and editing controls, and each role receives an appropriate home page and settings sections; backend authorization remains authoritative. Manager reports and sales CSV downloads use the selected assigned branch and date range. No new roles or schema migrations are needed for this policy.
 
 The API currently uses stateless HTTP Basic authentication. The frontend stores sign-in credentials in browser local storage. Review this credential-storage approach before production deployment and serve the application over HTTPS.
 

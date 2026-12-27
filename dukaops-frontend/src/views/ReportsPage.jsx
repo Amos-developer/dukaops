@@ -1,28 +1,71 @@
-import PaginatedTable from '../components/ui/PaginatedTable'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, CalendarDays, Download, Package, ShoppingCart, TrendingUp, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { BarChart3, Download, Package, ShoppingCart, TrendingUp, Users } from 'lucide-react'
 import { api } from '../services/api'
+import { businessAdmin } from '../services/permissions'
+import { reportFilters } from '../services/reportParams'
+import { useFeedback } from '../components/ui/FeedbackProvider'
 import InventoryByCategory from '../components/dashboard/InventoryByCategory'
+import PaginatedTable from '../components/ui/PaginatedTable'
 
 const tabs = [['overview','Overview'],['sales','Sales'],['inventory','Inventory'],['products','Products'],['customers','Customers'],['suppliers','Suppliers']]
-const ranges = { today: 'Today', seven: 'Last 7 Days', thirty: 'Last 30 Days', month: 'This Month' }
+const ranges = { today: 'Today', seven: 'Last 7 days', thirty: 'Last 30 days', month: 'This month' }
+const money = value => `TZS ${Number(value || 0).toLocaleString()}`
+
 export default function ReportsPage() {
+  const feedback = useFeedback()
   const session = useQuery({ queryKey: ['session'], queryFn: api.currentUser })
   const branchList = useQuery({ queryKey: ['report-branches', session.data?.tenantId], queryFn: () => api.branches(session.data.tenantId), enabled: Boolean(session.data?.tenantId) })
-  const [tab, setTab] = useState('overview'); const [range, setRange] = useState('thirty'); const [branchId, setBranchId] = useState(''); const selectedBranch = branchId || (session.data?.role === 'MANAGER' ? branchList.data?.[0]?.id : ''); const params = selectedBranch ? { branchId: selectedBranch } : {}; const report = useQuery({ queryKey: ['report', tab, range, selectedBranch], queryFn: () => api.report(tab, params), retry: 1, enabled: Boolean(session.data && (session.data.role !== 'MANAGER' || selectedBranch)) }); const data = report.data || {}; const summary = data.summary || data; const exportReport = async () => { try { const csv = await api.exportReport(tab === 'sales' ? 'sales' : 'sales', branchId); const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `dukaops-${tab}-report.csv`; a.click(); URL.revokeObjectURL(url) } catch {} }
-  return <section className="reports-page"><div className="reports-head"><div><p className="eyebrow">BUSINESS INTELLIGENCE</p><h1>Reports &amp; Analytics</h1><p>Insights to help you grow your business.</p></div><div className="reports-controls"><select value={range} onChange={e => setRange(e.target.value)}>{Object.entries(ranges).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select><select value={selectedBranch || ''} onChange={e => setBranchId(e.target.value)}>{session.data?.role !== 'MANAGER' && <option value="">All Branches</option>}{(branchList.data || []).map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select><button onClick={exportReport}><Download size={14}/> Export Report</button></div></div><div className="reports-tabs">{tabs.filter(([key]) => session.data?.role !== 'MANAGER' || !['customers','suppliers'].includes(key)).map(([key,label]) => <button key={key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{label}</button>)}</div>
-    {report.isError ? <div className="reports-state">We couldn’t load this report right now. Check that the backend is running and try again.</div> : <>{tab === 'overview' || tab === 'sales' ? <OverviewReport data={data} summary={summary} sales={tab === 'sales'} /> : tab === 'inventory' ? <InventoryReport data={data}/> : tab === 'products' ? <ProductsReport data={data}/> : <SimpleReport type={tab} data={data}/>}</>}
-    {['overview', 'inventory', 'products'].includes(tab) && <div className="report-panel"><p>Current inventory snapshot · category totals use the selected branch, not the sales date range.</p><InventoryByCategory branchId={selectedBranch || ''}/></div>}
+  const products = useQuery({ queryKey: ['report-products'], queryFn: api.products })
+  const [tab, setTab] = useState('overview')
+  const [range, setRange] = useState('thirty')
+  const [branchId, setBranchId] = useState('')
+  const [exporting, setExporting] = useState(false)
+  const manager = session.data?.role === 'MANAGER'
+  const contactReport = ['customers', 'suppliers'].includes(tab)
+  const dateReport = ['overview', 'sales', 'products'].includes(tab)
+  const selectedBranch = branchId || (manager ? branchList.data?.[0]?.id : '') || ''
+  const filters = reportFilters(range, selectedBranch)
+  const params = contactReport ? {} : dateReport ? filters : selectedBranch ? { branchId: selectedBranch } : {}
+  const report = useQuery({ queryKey: ['report', tab, params], queryFn: () => api.report(tab, params), enabled: Boolean(session.data && (!manager || selectedBranch)) })
+  const data = report.data || {}
+  const productName = id => products.data?.find(item => item.id === id)?.name || id
+  const branchName = id => branchList.data?.find(item => item.id === id)?.name || id
+  const exportReport = async () => {
+    setExporting(true)
+    try {
+      const csv = await api.exportReport('sales', selectedBranch, filters)
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+      const link = document.createElement('a')
+      link.href = url; link.download = `dukaops-sales-${range}.csv`; link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      feedback.success('Sales report downloaded.')
+    } catch (error) { feedback.error(error.message) } finally { setExporting(false) }
+  }
+  const missingAssignment = manager && branchList.isSuccess && !branchList.data?.length
+  return <section className="reports-page">
+    <div className="reports-head"><div><p className="eyebrow">BUSINESS INTELLIGENCE</p><h1>Reports &amp; Analytics</h1><p>{manager ? 'Stock and sales insights for your assigned branches.' : 'A clear view of business performance across your branches.'}</p></div><div className="reports-controls">
+      {dateReport && <select aria-label="Report period" value={range} onChange={event => setRange(event.target.value)}>{Object.entries(ranges).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select>}
+      {!contactReport && <select aria-label="Report branch" value={selectedBranch} onChange={event => setBranchId(event.target.value)} disabled={branchList.isPending || missingAssignment}>{!manager && <option value="">All branches</option>}{(branchList.data || []).map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select>}
+      {['overview','sales'].includes(tab) && <button onClick={exportReport} disabled={exporting || report.isPending || report.isError || missingAssignment}><Download size={14}/>{exporting ? 'Exporting…' : 'Export sales'}</button>}
+    </div></div>
+    <div className="reports-tabs">{tabs.filter(([key]) => !['customers','suppliers'].includes(key) || businessAdmin(session.data?.role)).map(([key,label]) => <button key={key} className={tab === key ? 'active' : ''} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
+    {branchList.isError ? <div className="reports-state" role="alert">{branchList.error.message}<button onClick={() => branchList.refetch()}>Try again</button></div> : missingAssignment ? <div className="role-scope-note">Ask your owner or administrator to assign a branch before viewing reports.</div> : report.isPending ? <div className="reports-state" role="status">Loading report…</div> : report.isError ? <div className="reports-state" role="alert">{report.error.message}<button onClick={() => report.refetch()}>Try again</button></div> : <>
+      {['overview','sales'].includes(tab) ? <OverviewReport data={data} sales={tab === 'sales'}/> : tab === 'inventory' ? <InventoryReport data={data} branchName={branchName} productName={productName}/> : tab === 'products' ? <Panel title="Top-selling products"><ReportTable rows={(data.bestSelling || []).map(row => [productName(row[0]),row[1],money(row[2])])} headers={['Product','Quantity sold','Revenue']}/></Panel> : <div className="reports-kpis"><Kpi icon={Users} label={`Total ${tab}`} value={data.total || 0} detail="Current business total"/><Kpi icon={Users} label="Active" value={data.active || 0} detail="Current business total"/></div>}
+      {['overview','inventory','products'].includes(tab) && <div className="report-panel"><p>Current inventory snapshot · category totals reflect the selected branch.</p><InventoryByCategory branchId={selectedBranch}/></div>}
+    </>}
   </section>
 }
-function OverviewReport({ data, summary, sales }) { const trend = data.byDay || []; return <><div className="reports-kpis"><Kpi icon={TrendingUp} label="Total Revenue" value={money(summary.revenue)} tone="green"/><Kpi icon={ShoppingCart} label={sales ? 'Total Sales' : 'Completed Sales'} value={summary.completedSales || 0} tone="blue"/><Kpi icon={Package} label="Total Orders" value={summary.totalOrders || 0} tone="purple"/><Kpi icon={BarChart3} label="Average Sale Value" value={money(summary.averageSaleValue)} tone="blue"/></div><div className="reports-grid"><Panel title="Sales Trend"><MiniChart values={trend.map(row => Number(row[1] || 0))}/></Panel><Panel title="Sales by Branch"><div className="empty-report">Branch breakdown will appear when branch aggregates are available.</div></Panel></div><div className="reports-grid"><Panel title="Top Selling Products"><ReportTable rows={data.bestSelling || []} headers={['Product','Quantity','Revenue']}/></Panel><Panel title="Low Stock Items"><div className="empty-report">{summary.lowStockProducts || 0} low-stock products detected.</div></Panel></div></> }
-function InventoryReport({ data }) { return <><div className="reports-kpis"><Kpi icon={Package} label="Stock Records" value={data.stock?.length || 0} tone="blue"/><Kpi icon={TrendingUp} label="Stock Movements" value={data.movements?.length || 0} tone="green"/><Kpi icon={Package} label="Low Stock" value="—" tone="purple"/><Kpi icon={Package} label="Out of Stock" value="—" tone="red"/></div><Panel title="Stock Overview"><ReportTable rows={data.stock || []} headers={['Branch','Product','Current Stock','Reorder Level']}/></Panel></> }
-function ProductsReport({ data }) { return <><div className="reports-kpis"><Kpi icon={Package} label="Best Sellers" value={data.bestSelling?.length || 0} tone="blue"/><Kpi icon={TrendingUp} label="Sales Lines" value="—" tone="green"/></div><Panel title="Top Selling Products"><ReportTable rows={data.bestSelling || []} headers={['Product','Quantity Sold','Revenue']}/></Panel></> }
-function SimpleReport({ type, data }) { return <><div className="reports-kpis"><Kpi icon={Users} label={`Total ${type}`} value={data.total || 0} tone="blue"/><Kpi icon={Users} label="Active" value={data.active || 0} tone="green"/></div><Panel title={`${type[0].toUpperCase()}${type.slice(1)} summary`}><div className="empty-report">Detailed history is not available in the current data model.</div></Panel></> }
-function Kpi({ icon: Icon, label, value, tone }) { return <div className="report-kpi"><span className={tone}><Icon size={18}/></span><div><small>{label}</small><strong>{value}</strong><em>vs previous period</em></div></div> }
+function OverviewReport({ data, sales }) {
+  const summary = data.summary || data
+  return <><div className="reports-kpis"><Kpi icon={TrendingUp} label="Revenue" value={money(summary.revenue)}/><Kpi icon={ShoppingCart} label="Completed sales" value={summary.completedSales || 0}/><Kpi icon={Package} label="Total orders" value={summary.totalOrders || 0}/><Kpi icon={BarChart3} label="Average sale" value={money(summary.averageSaleValue)}/></div>{sales ? <div className="reports-grid"><Panel title="Sales trend"><MiniChart values={(data.byDay || []).map(row => Number(row[1] || 0))}/></Panel><Panel title="Payment methods"><ReportTable rows={(data.byPaymentMethod || []).map(row => [row[0],money(row[1]),row[2]])} headers={['Method','Amount','Payments']}/></Panel></div> : <div className="role-scope-note">{summary.lowStockProducts || 0} stock records need attention.<Link to="/inventory">Review inventory →</Link></div>}</>
+}
+function InventoryReport({ data, branchName, productName }) {
+  const stock = data.stock || []
+  return <><div className="reports-kpis"><Kpi icon={Package} label="Stock records" value={stock.length} detail="Current snapshot"/><Kpi icon={TrendingUp} label="Recorded movements" value={data.movements?.length || 0} detail="Latest available records"/><Kpi icon={Package} label="Low stock" value={stock.filter(row => Number(row[2]) > 0 && Number(row[2]) <= Number(row[3])).length} detail="Current snapshot"/><Kpi icon={Package} label="Out of stock" value={stock.filter(row => Number(row[2]) === 0).length} detail="Current snapshot"/></div><Panel title="Stock overview"><ReportTable rows={stock.map(row => [branchName(row[0]),productName(row[1]),row[2],row[3]])} headers={['Branch','Product','Current stock','Reorder level']}/></Panel></>
+}
+function Kpi({ icon: Icon, label, value, detail = 'Selected period' }) { return <div className="report-kpi"><span className="green"><Icon size={18}/></span><div><small>{label}</small><strong>{value}</strong><em>{detail}</em></div></div> }
 function Panel({ title, children }) { return <div className="report-panel"><h2>{title}</h2>{children}</div> }
-function ReportTable({ rows, headers }) { if (!rows.length) return <div className="empty-report">No data available for this period.</div>; return <div className="table-responsive"><PaginatedTable className="report-table"><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((row, i) => <tr key={i}>{(Array.isArray(row) ? row : Object.values(row)).slice(0, headers.length).map((cell,j) => <td key={j}>{format(cell)}</td>)}</tr>)}</tbody></PaginatedTable></div> }
-function MiniChart({ values }) { const max = Math.max(...values, 1); if (!values.length) return <div className="empty-report">No sales trend data available.</div>; const points = values.map((v,i) => `${(i/(values.length-1||1))*100},${100-(v/max)*82}`).join(' '); return <svg className="trend-chart" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points={points} fill="none" stroke="#1788e5" strokeWidth="2" vectorEffect="non-scaling-stroke"/><polyline points={`0,100 ${points} 100,100`} fill="rgba(23,136,229,.12)" stroke="none"/></svg> }
-function format(value) { if (value === null || value === undefined) return '—'; if (typeof value === 'number') return value.toLocaleString(); return String(value) }
-function money(value) { if (value === null || value === undefined) return 'TZS 0'; return `TZS ${Number(value).toLocaleString()}` }
+function ReportTable({ rows, headers }) { return rows.length ? <div className="table-responsive"><PaginatedTable className="report-table"><thead><tr>{headers.map(header => <th key={header}>{header}</th>)}</tr></thead><tbody>{rows.map((row,index) => <tr key={index}>{row.map((cell,column) => <td key={column}>{typeof cell === 'number' ? cell.toLocaleString() : String(cell ?? '—')}</td>)}</tr>)}</tbody></PaginatedTable></div> : <div className="empty-report">No records match this selection.</div> }
+function MiniChart({ values }) { const max = Math.max(...values,1); if (!values.length) return <div className="empty-report">No sales recorded for this period.</div>; const points = values.map((value,index) => `${index/(values.length-1||1)*100},${100-value/max*82}`).join(' '); return <svg className="trend-chart" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Sales revenue for the selected period"><polygon points={`0,100 ${points} 100,100`} fill="rgba(0,166,156,.1)"/><polyline points={points} fill="none" stroke="#00a69c" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg> }

@@ -146,7 +146,7 @@ public class TeamUserService {
                     "You cannot change your own role."
             );
         }
-        preventOwnerMutation(user);
+        requireManageableTarget(actor, user);
         preventSelfPrivilegeChange(actor, user, request.role());
         requireAssignableRole(actor, request.role());
 
@@ -170,7 +170,7 @@ public class TeamUserService {
         requireUserAdmin(actor);
 
         TenantUser user = findTenantUser(actor.getTenantId(), userId);
-        preventOwnerMutation(user);
+        requireManageableTarget(actor, user);
 
         if (actor.getUserId().equals(user.getId())
                 && request.status() != UserStatus.ACTIVE) {
@@ -188,7 +188,7 @@ public class TeamUserService {
     public TeamUserResponse updateRole(TenantUserPrincipal actor, UUID userId, UpdateTeamUserRoleRequest request) {
         requireUserAdmin(actor);
         TenantUser user = findTenantUser(actor.getTenantId(), userId);
-        preventOwnerMutation(user);
+        requireManageableTarget(actor, user);
         preventSelfPrivilegeChange(actor, user, request.role());
         requireAssignableRole(actor, request.role());
         user.updateProfile(user.getFullName(), request.role());
@@ -200,7 +200,7 @@ public class TeamUserService {
     public TeamUserResponse updateBranches(TenantUserPrincipal actor, UUID userId, UpdateTeamUserBranchesRequest request) {
         requireUserAdmin(actor);
         TenantUser user = findTenantUser(actor.getTenantId(), userId);
-        preventOwnerMutation(user);
+        requireManageableTarget(actor, user);
         user.replaceBranchAssignments(buildAssignments(user.getTenant(), user, user.getRole(), request.branchIds()));
         return toResponse(tenantUserRepository.save(user));
     }
@@ -272,11 +272,12 @@ public class TeamUserService {
         }
     }
 
-    private void preventOwnerMutation(TenantUser user) {
-        if (user.getRole() == UserRole.OWNER) {
+    private void requireManageableTarget(TenantUserPrincipal actor, TenantUser user) {
+        if (user.getRole() == UserRole.OWNER
+                || (actor.getRole() == UserRole.ADMIN && user.getRole() == UserRole.ADMIN)) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Owner accounts cannot be changed by this endpoint."
+                    "You cannot manage an owner or an administrator with equal privileges."
             );
         }
     }

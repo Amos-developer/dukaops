@@ -1,0 +1,28 @@
+.workspace-access { display: grid; gap: 5px; margin: -12px 10px 24px; padding: 12px; background: rgba(0,166,156,.1); border: 1px solid rgba(104,208,197,.14); border-radius: 10px; }
+.workspace-access > span { color: #d8f3ee; font-size: 12px; font-weight: 700; }
+.workspace-access small { color: #9bb8c8; font-size: 10px; }
+.sidebar-collapsed .workspace-access { display: none; }
+.sidebar .sidebar-close { display: none; }
+.workspace-header { gap: 18px; }
+.workspace-heading { display: grid; gap: 4px; min-width: 0; margin-right: auto; }
+.workspace-heading strong { overflow: hidden; color: #0d2d4a; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-heading > span { color: #6d8598; font-size: 11px; text-transform: capitalize; }
+.workspace-scope { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; padding: 8px 10px; color: #477084; background: #f0f8f9; border: 1px solid #dce9ef; border-radius: 8px; font-size: 11px; }
+.workspace-profile { display: flex; align-items: center; gap: 10px; min-width: 0; color: #0d2d4a; text-decoration: none; }
+.workspace-profile:hover { color: #008e88; }
+.workspace-profile-copy { display: grid; gap: 4px; min-width: 0; }
+.workspace-profile-copy strong { max-width: 180px; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-profile-copy small { color: #6d8598; font-size: 10px; }
+.workspace-profile:focus-visible, .sidebar .nav-item:focus-visible, .collapse-btn:focus-visible { outline: 2px solid #00a69c; outline-offset: 3px; border-radius: 8px; }
+.role-scope-note { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 16px 0; padding: 12px 16px; color: #396379; background: #edf8f6; border: 1px solid #d1ebe5; border-radius: 10px; font-size: 12px; line-height: 1.6; }
+.role-scope-note a { color: #087f86; font-weight: 700; }
+.inventory-layout.inventory-layout--readonly { grid-template-columns: minmax(0,1fr); }
+.inventory-page .inventory-metrics.inventory-metrics--readonly { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.products-page .products-kpis.products-kpis--readonly { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.team-role-label { display: inline-flex; align-items: center; padding: 6px 9px; color: #396379; background: #eef5f8; border-radius: 7px; font-size: 11px; font-weight: 600; }
+.team-page .branch-access-button:disabled { cursor: default; opacity: 1; }
+.inventory-export { text-decoration: none; }
+.reports-state button { display: block; margin: 12px auto 0; padding: 8px 14px; color: #087f86; background: #e5f7f3; border-radius: 7px; }
+@media (max-width: 1000px) { .workspace-scope { display: none; } }
+@media (max-width: 700px) { .sidebar .sidebar-close { display: grid; } .sidebar .collapse-btn { display: none; } .workspace-header { gap: 12px; padding-right: 16px; padding-left: 16px; } .workspace-profile-copy { display: none; } .workspace-heading strong { max-width: 150px; font-size: 12px; } .workspace-heading > span { font-size: 10px; } }
+@media (max-width: 480px) { .inventory-page .inventory-metrics.inventory-metrics--readonly, .products-page .products-kpis.products-kpis--readonly { grid-template-columns: minmax(0,1fr); } }

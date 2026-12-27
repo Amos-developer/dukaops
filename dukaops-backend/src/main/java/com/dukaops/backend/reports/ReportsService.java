@@ -27,6 +27,22 @@ public class ReportsService {
     @Transactional(readOnly=true) public Map<String,Object> products(TenantUserPrincipal p, UUID b, Instant f, Instant t) { var x=params(p,b,f,t); Map<String,Object> out=new LinkedHashMap<>(); out.put("bestSelling",query("select i.product_id,sum(i.quantity),sum(i.line_total) from sales_order_items i join sales_orders o on o.id=i.order_id where i.tenant_id=:tenantId and o.status='COMPLETED' and (cast(:branchId as uuid) is null or o.branch_id=:branchId) and (cast(:from as timestamptz) is null or o.created_at>=:from) and (cast(:to as timestamptz) is null or o.created_at<:to) group by i.product_id order by sum(i.quantity) desc limit 20",x)); return out; }
     @Transactional(readOnly=true) public Map<String,Object> customers(TenantUserPrincipal p) { if (!accessPolicy.businessAdmin(p)) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "Business-wide contact reports require administrator access."); var x=params(p,null,null,null); Map<String,Object> out=new LinkedHashMap<>(); out.put("total",query("select count(*) from customers where tenant_id=:tenantId",x).get(0)); out.put("active",query("select count(*) from customers where tenant_id=:tenantId and status='ACTIVE'",x).get(0)); return out; }
     @Transactional(readOnly=true) public Map<String,Object> suppliers(TenantUserPrincipal p) { if (!accessPolicy.businessAdmin(p)) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "Business-wide contact reports require administrator access."); var x=params(p,null,null,null); Map<String,Object> out=new LinkedHashMap<>(); out.put("total",query("select count(*) from suppliers where tenant_id=:tenantId",x).get(0)); out.put("active",query("select count(*) from suppliers where tenant_id=:tenantId and status='ACTIVE'",x).get(0)); return out; }
-    public String export(TenantUserPrincipal p, String type, UUID branch) { if (!"sales".equalsIgnoreCase(type)) return "type,message\n"+csv(type)+",No export data available\n"; StringBuilder out=new StringBuilder("id,customer,status,total,createdAt,branchId\n"); for(Object row:sales(p,branch,null,null).get("transactions") instanceof List<?> list?list:List.of()){ Object[] values=(Object[])row; for(int i=0;i<values.length;i++){if(i>0)out.append(',');out.append(csv(values[i]));}out.append('\n'); } return out.toString(); }
+    @Transactional(readOnly=true)
+    public String export(TenantUserPrincipal principal, String type, UUID branch) {
+        return export(principal, type, branch, null, null);
+    }
+    @Transactional(readOnly=true)
+    public String export(TenantUserPrincipal principal, String type, UUID branch, Instant from, Instant to) {
+        params(principal, branch, from, to);
+        if (!"sales".equalsIgnoreCase(type))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Only sales exports are available.");
+        StringBuilder out = new StringBuilder("id,customer,status,total,createdAt,branchId\n");
+        for (Object row : sales(principal, branch, from, to).get("transactions") instanceof List<?> list ? list : List.of()) {
+            Object[] values = (Object[]) row;
+            for (int i = 0; i < values.length; i++) { if (i > 0) out.append(','); out.append(csv(values[i])); }
+            out.append('\n');
+        }
+        return out.toString();
+    }
     private String csv(Object value) { String s=String.valueOf(value==null?"":value); if(s.startsWith("=")||s.startsWith("+")||s.startsWith("-")||s.startsWith("@"))s="'"+s; return "\""+s.replace("\"","\"\"")+"\""; }
 }

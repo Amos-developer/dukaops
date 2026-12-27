@@ -14,7 +14,7 @@ export const products = [
   ['soap', 'Hand Soap 500ml', 'HOM-001', 4500, 'Household'],
   ['sugar', 'Brown Sugar 1kg', 'GRC-004', 3200, 'Groceries'],
   ['water', 'Drinking Water 1.5L', 'BEV-003', 1500, 'Beverages'],
-].map(([id, name, sku, unitPrice, categoryName]) => ({ id, name, sku, unitPrice, categoryName, status: 'ACTIVE' }))
+].map(([id, name, sku, unitPrice, categoryName]) => ({ id, name, sku, unitPrice, categoryName, categoryId: categoryName.toLowerCase(), status: 'ACTIVE' }))
 const captureDay = new Date().toISOString().slice(0, 10)
 export const stock = products.map((product, index) => {
   const branch = branches[index % branches.length]
