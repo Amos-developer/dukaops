@@ -26,6 +26,11 @@ public class ProductService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the business owner can delete products.");
         Product product = findProduct(actor.getTenantId(), productId);
         entityManager.lock(product, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        Number purchaseReferences = (Number) entityManager.createNativeQuery(
+                "SELECT count(*) FROM purchase_items WHERE tenant_id = :tenantId AND product_id = :productId")
+                .setParameter("tenantId", actor.getTenantId()).setParameter("productId", productId).getSingleResult();
+        if (purchaseReferences.longValue() > 0) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "This product has purchase history. Archive it instead.");
         for (String entity : List.of("StockLevel", "StockMovement", "SalesOrderItem")) {
             long references = entityManager.createQuery("select count(record) from " + entity
                     + " record where record.tenant.id = :tenantId and record.product.id = :productId", Long.class)

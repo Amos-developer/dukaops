@@ -75,6 +75,10 @@ async function apiRequest(path, method, payload) {
   }
   if (response.status === 401) throw new Error('We could not sign you in. Please check your email and password.')
   if (response.status === 403) throw new Error('You do not have permission to complete this action.')
+  if (path.startsWith('/purchases') && !response.ok) {
+    const failure = await response.json().catch(() => null)
+    throw new Error(failure?.message || (response.status === 409 ? 'This order changed. Refresh it before trying again.' : 'We could not save this purchase. Check the details and try again.'))
+  }
   if (response.status === 400) throw new Error('Please review the form details and try again.')
   if (path.startsWith('/messaging/')) {
     if (response.status === 503) throw new Error('SMS is not configured. Ask your system administrator to enable it.')
@@ -103,6 +107,12 @@ async function apiFetchCollection(path) {
 }
 
 export const api = {
+  purchases: (filters = {}) => apiFetch(`/purchases?${new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ''))}`),
+  purchase: id => apiFetch(`/purchases/${id}`),
+  createPurchase: payload => apiRequest('/purchases', 'POST', payload),
+  receivePurchase: (id, payload) => apiRequest(`/purchases/${id}/receipts`, 'POST', payload),
+  payPurchase: (id, payload) => apiRequest(`/purchases/${id}/payments`, 'POST', payload),
+  cancelPurchase: id => apiRequest(`/purchases/${id}/cancel`, 'POST'),
   customerSummary: () => apiFetch('/contacts/customers/summary'),
   categories: () => apiFetch('/categories'),
   createCategory: (payload) => apiRequest('/categories', 'POST', payload),

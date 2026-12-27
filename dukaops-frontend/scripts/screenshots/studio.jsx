@@ -12,6 +12,7 @@ import TeamPage from '../../src/views/TeamPage'
 import SettingsPage from '../../src/views/SettingsPage'
 import ReportsPage from '../../src/views/ReportsPage'
 import SalesPage from '../../src/views/SalesPage'
+import ContactsPage from '../../src/views/ContactsPage'
 import { FeedbackProvider } from '../../src/components/ui/FeedbackProvider'
 import { businessAdmin, canVisit, homePath, roleLabel } from '../../src/services/permissions'
 import { reportFilters } from '../../src/services/reportParams'
@@ -35,6 +36,7 @@ import '../../src/styles/sales-page.css'
 import '../../src/styles/reports-page.css'
 import '../../src/styles/theme.css'
 import '../../src/styles/feedback.css'
+import '../../src/styles/contacts-page.css'
 
 if (import.meta.env.DEV) {
   const params = new URLSearchParams(window.location.search)
@@ -79,10 +81,15 @@ if (import.meta.env.DEV) {
   client.setQueryData(['report','sales',filters], { summary, byDay: [['Day 1',10000],['Day 2',25000]], byPaymentMethod: [['CASH',25000,3]] })
   const members = ['OWNER','ADMIN','MANAGER','STAFF'].map(value => ({ id:`preview-${value.toLowerCase()}`,fullName:`Demo ${roleLabel(value)}`,email:`${value.toLowerCase()}@example.com`,role:value,status:'ACTIVE',createdAt:new Date().toISOString(),assignedBranches:businessAdmin(value)?[]:branches.slice(0,1) }))
   client.setQueryData(['team'], { user: account, branches, users: members })
+  const purchase = { id:'b6d54a32-f805-428e-b11c-0014109e46a1', supplierId:'demo-supplier', supplierName:'Kariakoo Wholesale', branchId:visibleBranches[0]?.id, branchName:visibleBranches[0]?.name, reference:'INV-2026-042', notes:'Deliver to the receiving desk.', dueDate:'2027-01-10', status:'PARTIAL', total:180000, paid:60000, balance:120000, createdAt:'2026-12-27T08:00:00Z', items:products.slice(0,2).map(product=>({ productId:product.id,productName:product.name,sku:product.sku,quantity:20,received:8,unitCost:4500,lineTotal:90000 })), events:[{ kind:'PAYMENT',amount:60000,method:'CASH',reference:'DEP-01',performedBy:'Demo Owner',createdAt:'2026-12-27T08:10:00Z' },{ kind:'RECEIPT',performedBy:'Demo Manager',createdAt:'2026-12-27T09:00:00Z' }] }
+  client.setQueryData(['purchases',{branchId:'',status:'',search:'',page:0}],{content:[purchase],totalElements:1,totalPages:1,page:0,summary:{orderedValue:180000,outstanding:120000}})
+  client.setQueryData(['purchase',purchase.id],purchase)
+  client.setQueryData(['purchase-suppliers'],{content:[{id:'demo-supplier',businessName:'Kariakoo Wholesale',status:'ACTIVE'}]})
+  client.setQueryData(['purchase-products'],products)
   const requestedScreen = params.get('screen') || 'dashboard'
-  const screen = canVisit(role,`/${requestedScreen}`) ? requestedScreen : homePath(role).slice(1)
-  const pages = { dashboard:DashboardPage,inventory:InventoryPage,movements:StockMovementsPage,products:ProductsPage,branches:BranchesPage,team:TeamPage,settings:SettingsPage,reports:ReportsPage,sales:SalesPage }
+  const screen = canVisit(role,requestedScreen==='purchases'?'/customers':`/${requestedScreen}`) ? requestedScreen : homePath(role).slice(1)
+  const pages = { dashboard:DashboardPage,inventory:InventoryPage,movements:StockMovementsPage,products:ProductsPage,branches:BranchesPage,team:TeamPage,settings:SettingsPage,reports:ReportsPage,sales:SalesPage,purchases:ContactsPage }
   const Page = pages[screen] || InventoryPage
   const section = params.get('section')
-  createRoot(document.getElementById('root')).render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[`/${screen}${section ? `?section=${section}` : ''}`]}><FeedbackProvider><AppShell><Page /></AppShell></FeedbackProvider></MemoryRouter></QueryClientProvider>)
+  createRoot(document.getElementById('root')).render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[screen==='purchases'?'/customers?type=suppliers&tab=purchases':`/${screen}${section ? `?section=${section}` : ''}`]}><FeedbackProvider><AppShell><Page /></AppShell></FeedbackProvider></MemoryRouter></QueryClientProvider>)
 }

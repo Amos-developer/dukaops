@@ -32,3 +32,17 @@ test('forbidden downloads report the access error', async t => {
   mockRequest(t, '', 403)
   await assert.rejects(api.exportReport(), /permission/)
 })
+
+test('purchase receipts retain the retry key and quantities supplied by the form', async t => {
+  const requests = mockRequest(t, JSON.stringify({ id: 'purchase-id', status: 'PARTIAL' }), 200, 'application/json')
+  const payload = { requestKey: 'retry-id', items: [{ productId: 'product-id', quantity: '2.125' }] }
+  await api.receivePurchase('purchase-id', payload)
+  assert.equal(new URL(requests[0].url).pathname, '/api/purchases/purchase-id/receipts')
+  assert.equal(requests[0].options.method, 'POST')
+  assert.deepEqual(JSON.parse(requests[0].options.body), payload)
+})
+
+test('purchase conflicts show the backend explanation', async t => {
+  mockRequest(t, JSON.stringify({ message: 'Only unreceived, unpaid orders can be cancelled.' }), 409, 'application/json')
+  await assert.rejects(api.cancelPurchase('purchase-id'), /Only unreceived, unpaid orders/)
+})

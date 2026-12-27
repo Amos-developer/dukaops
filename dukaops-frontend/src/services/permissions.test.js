@@ -1,19 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { assignableRoles, canAccessSettings, canManageMember, canVisit, homePath } from './permissions.js'
+import { assignableRoles, canAccessSettings, canManageMember, canVisit, homePath, canUsePurchases, canManagePurchases } from './permissions.js'
 
 const matrix = {
   OWNER: ['/dashboard','/inventory','/products','/movements','/sales','/branches','/team','/customers','/reports','/settings','/help'],
   ADMIN: ['/dashboard','/inventory','/products','/movements','/sales','/branches','/team','/customers','/reports','/settings','/help'],
-  MANAGER: ['/dashboard','/inventory','/products','/movements','/sales','/branches','/reports','/settings','/help'],
+  MANAGER: ['/dashboard','/inventory','/products','/movements','/sales','/branches','/customers','/reports','/settings','/help'],
   STAFF: ['/inventory','/sales','/settings','/help'],
 }
+test('purchase access distinguishes receiving from order and payment management', () => {
+  for (const role of ['OWNER','ADMIN','MANAGER','STAFF',undefined]) {
+    assert.equal(canUsePurchases(role), ['OWNER','ADMIN','MANAGER'].includes(role))
+    assert.equal(canManagePurchases(role), ['OWNER','ADMIN'].includes(role))
+  }
+})
 for (const [role, allowed] of Object.entries(matrix)) {
   test(`${role} can visit only its permitted pages`, () => {
     for (const route of matrix.OWNER) assert.equal(canVisit(role, route), allowed.includes(route), `${role}: ${route}`)
     assert.equal(canVisit(role, '/branches/branch-id'), allowed.includes('/branches'))
     assert.equal(canVisit(role, '/team/privileged-user'), allowed.includes('/team'))
-    assert.equal(canVisit(role, '/customers/hidden'), allowed.includes('/customers'))
+    assert.equal(canVisit(role, '/customers/hidden'), ['OWNER','ADMIN'].includes(role))
     assert.equal(canVisit(role, '/unknown'), false)
     assert.equal(canVisit(role, `${homePath(role)}?view=current`), true)
   })

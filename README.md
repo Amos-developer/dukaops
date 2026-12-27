@@ -68,7 +68,26 @@ The project is under active development. Local development uses PostgreSQL and r
 - Business preferences, personal profiles, password changes, and notification preferences.
 - A searchable Help Center with practical workspace guides.
 
-Notification settings currently store preferences; automated alert generation and email delivery are not implemented. Subscription and billing information is explicitly unavailable. Customer-linked purchase history, supplier purchases, and supplier-product relationships are not yet implemented.
+Notification settings currently store preferences; automated alert generation and email delivery are not implemented. Subscription and billing information is explicitly unavailable. Customer-linked purchase history is not yet implemented. Supplier purchases now connect suppliers, ordered products, branch receipts, and recorded payments; a separate preferred-supplier product catalogue is not yet implemented.
+
+## Supplier purchases
+
+Open **Customers & suppliers → Suppliers → Purchases**. The sidebar keeps its existing structure. Managers see the existing contact navigation item as **Suppliers**, opening Purchases without exposing the customer or supplier directory.
+
+| Action | OWNER / ADMIN | MANAGER | STAFF |
+| --- | --- | --- | --- |
+| List and view purchases | All business branches | Assigned branches only | No |
+| Create orders, record payments, cancel | Yes | No | No |
+| Receive full or partial deliveries | Yes | Assigned branches only | No |
+| Manage supplier directory | Yes | No | No |
+
+Creating an order reserves no stock and does not change inventory. Receive each delivery from its purchase to update item quantities, branch stock, and stock movements in one transaction. **Do not also enter that delivery through Inventory → Receive stock.** Receiving cannot exceed the ordered quantity. Suspended branches cannot receive. Payment entries record money already paid; they do not initiate bank or mobile-money transfers. Partial payments cannot exceed the order balance. Only unpaid, unreceived orders can be cancelled; received orders and payment records remain available as history.
+
+Purchase costs are snapshots in the business currency. Line totals round to two decimal places using HALF_UP, quantities allow three decimal places, and unit costs allow two. Receiving does not change product catalogue costs or provide historical profit accounting. This first version does not include taxes, shipping charges, purchase returns, editing submitted orders, or payment reversals. Purchase history prevents product deletion; archive products instead.
+
+Migration **V19** adds purchase orders, items, and delivery/payment events with tenant-consistent foreign keys. Existing data and migrations remain unchanged. Authenticated endpoints are `GET/POST /api/purchases`, `GET /api/purchases/{id}`, and `POST /api/purchases/{id}/receipts`, `/payments`, `/cancel`. Create, receipt, and payment requests require a UUID `requestKey`; reuse it with the identical payload when retrying. Changes to the payload require a fresh key. Transactional locks serialize receipt/payment changes; quantities, balances, actors, movement references, and audit records are retained. List filters support branch, status, search and ten-record pages.
+
+Backend regression coverage: `PurchaseIntegrationTest`. The development screenshot studio supports `screen=purchases&role=OWNER` (also ADMIN, MANAGER, STAFF) with demonstration records for inspecting the actual page and forms. Staff requests show their permitted inventory screen.
 
 ## Repository structure
 
