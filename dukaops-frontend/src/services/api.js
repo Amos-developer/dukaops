@@ -58,6 +58,10 @@ export async function apiFetch(path) {
   if (response.status === 401) throw new Error('We could not sign you in. Please check your email and password.')
   if (response.status === 403) throw new Error('You do not have permission to complete this action.')
   if (response.status >= 500) throw new Error('DukaOps is temporarily unavailable. Please try again shortly.')
+  if (path.startsWith('/reports/profit') && !response.ok) {
+    const failure = await response.json().catch(() => null)
+    throw new Error(failure?.message || 'Check the branch and date range, then try again.')
+  }
   if ((response.status === 404 || response.status === 405) && path.startsWith('/team/invitations')) {
     throw new Error('Invitation listing is unavailable on the running server. Please restart the backend with the latest application version.')
   }
@@ -87,6 +91,10 @@ async function apiRequest(path, method, payload) {
     const failure = await response.json().catch(() => null)
     throw new Error(failure?.message || 'We could not save this transfer. Refresh it and check the details before trying again.')
   }
+  if (path.startsWith('/reports/profit') && !response.ok) {
+    const failure = await response.json().catch(() => null)
+    throw new Error(failure?.message || 'We could not save this profit record. Check the details and try again.')
+  }
   if (response.status === 400) throw new Error('Please review the form details and try again.')
   if (path.startsWith('/messaging/')) {
     if (response.status === 503) throw new Error('SMS is not configured. Ask your system administrator to enable it.')
@@ -115,6 +123,13 @@ async function apiFetchCollection(path) {
 }
 
 export const api = {
+  profitConfiguration: () => apiFetch('/reports/profit/configuration'),
+  profit: filters => apiFetch(`/reports/profit?${new URLSearchParams(Object.entries(filters).filter(([,value]) => value !== ''))}`),
+  profitExpenses: filters => apiFetch(`/reports/profit/expenses?${new URLSearchParams(Object.entries(filters).filter(([,value]) => value !== ''))}`),
+  missingSaleCosts: filters => apiFetch(`/reports/profit/missing-costs?${new URLSearchParams(Object.entries(filters).filter(([,value]) => value !== ''))}`),
+  createExpense: payload => apiRequest('/reports/profit/expenses', 'POST', payload),
+  voidExpense: (id, reason) => apiRequest(`/reports/profit/expenses/${id}/void`, 'POST', { reason }),
+  recordSaleCost: (id, payload) => apiRequest(`/reports/profit/costs/${id}`, 'PUT', payload),
   customers: (filters = {}) => apiFetch(`/contacts/customers?${new URLSearchParams(Object.entries({ size: 10, ...filters }).filter(([, value]) => value !== ''))}`),
   customer: id => apiFetch(`/contacts/customers/${id}`),
   customerHistory: (id, { page = 0, status = '' } = {}) => apiFetch(`/contacts/customers/${id}/sales?${new URLSearchParams({ page, status })}`),

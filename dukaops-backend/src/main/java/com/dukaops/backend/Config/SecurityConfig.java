@@ -44,6 +44,8 @@ public class SecurityConfig {
                     "/actuator/health/**"
                 ).permitAll()
                 .requestMatchers("/api/settings/subscription", "/api/billing/**").hasRole("OWNER")
+                .requestMatchers(HttpMethod.POST, "/api/reports/profit/expenses", "/api/reports/profit/expenses/*/void").hasAnyRole("OWNER", "ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/reports/profit/costs/*").hasAnyRole("OWNER", "ADMIN")
                 .requestMatchers("/api/refunds/**", "/api/sales/refunds/**").denyAll()
                 .requestMatchers(HttpMethod.PUT, "/api/sales/orders/*/customer").hasAnyRole("OWNER", "ADMIN")
                 .requestMatchers("/api/sales/unlinked-orders").hasAnyRole("OWNER", "ADMIN")

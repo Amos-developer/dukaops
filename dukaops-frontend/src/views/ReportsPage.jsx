@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import ProfitTab from './ProfitTab'
 import { BarChart3, Download, Package, ShoppingCart, TrendingUp, Users } from 'lucide-react'
 import { api } from '../services/api'
 import { businessAdmin } from '../services/permissions'
@@ -9,7 +10,7 @@ import { useFeedback } from '../components/ui/FeedbackProvider'
 import InventoryByCategory from '../components/dashboard/InventoryByCategory'
 import PaginatedTable from '../components/ui/PaginatedTable'
 
-const tabs = [['overview','Overview'],['sales','Sales'],['inventory','Inventory'],['products','Products'],['customers','Customers'],['suppliers','Suppliers']]
+const tabs = [['overview','Overview'],['sales','Sales'],['profit','Profit'],['inventory','Inventory'],['products','Products'],['customers','Customers'],['suppliers','Suppliers']]
 const ranges = { today: 'Today', seven: 'Last 7 days', thirty: 'Last 30 days', month: 'This month' }
 const money = value => `TZS ${Number(value || 0).toLocaleString()}`
 
@@ -17,8 +18,11 @@ export default function ReportsPage() {
   const feedback = useFeedback()
   const session = useQuery({ queryKey: ['session'], queryFn: api.currentUser })
   const branchList = useQuery({ queryKey: ['report-branches', session.data?.tenantId], queryFn: () => api.branches(session.data.tenantId), enabled: Boolean(session.data?.tenantId) })
-  const products = useQuery({ queryKey: ['report-products'], queryFn: api.products })
-  const [tab, setTab] = useState('overview')
+  const [searchParams, setParams] = useSearchParams()
+  const requestedTab = searchParams.get('tab') || 'overview'
+  const tab = tabs.some(([key]) => key === requestedTab) && (!['customers','suppliers'].includes(requestedTab) || businessAdmin(session.data?.role)) ? requestedTab : 'overview'
+  const setTab = next => setParams(next === 'overview' ? {} : { tab: next })
+  const products = useQuery({ queryKey: ['report-products'], queryFn: api.products, enabled: tab !== 'profit' })
   const [range, setRange] = useState('thirty')
   const [branchId, setBranchId] = useState('')
   const [exporting, setExporting] = useState(false)
@@ -28,7 +32,7 @@ export default function ReportsPage() {
   const selectedBranch = branchId || (manager ? branchList.data?.[0]?.id : '') || ''
   const filters = reportFilters(range, selectedBranch)
   const params = contactReport ? {} : dateReport ? filters : selectedBranch ? { branchId: selectedBranch } : {}
-  const report = useQuery({ queryKey: ['report', tab, params], queryFn: () => api.report(tab, params), enabled: Boolean(session.data && (!manager || selectedBranch)) })
+  const report = useQuery({ queryKey: ['report', tab, params], queryFn: () => api.report(tab, params), enabled: tab !== 'profit' && Boolean(session.data && (!manager || selectedBranch)) })
   const data = report.data || {}
   const productName = id => products.data?.find(item => item.id === id)?.name || id
   const branchName = id => branchList.data?.find(item => item.id === id)?.name || id
@@ -47,11 +51,11 @@ export default function ReportsPage() {
   return <section className="reports-page">
     <div className="reports-head"><div><p className="eyebrow">BUSINESS INTELLIGENCE</p><h1>Reports &amp; Analytics</h1><p>{manager ? 'Stock and sales insights for your assigned branches.' : 'A clear view of business performance across your branches.'}</p></div><div className="reports-controls">
       {dateReport && <select aria-label="Report period" value={range} onChange={event => setRange(event.target.value)}>{Object.entries(ranges).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select>}
-      {!contactReport && <select aria-label="Report branch" value={selectedBranch} onChange={event => setBranchId(event.target.value)} disabled={branchList.isPending || missingAssignment}>{!manager && <option value="">All branches</option>}{(branchList.data || []).map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select>}
+      {tab !== 'profit' && !contactReport && <select aria-label="Report branch" value={selectedBranch} onChange={event => setBranchId(event.target.value)} disabled={branchList.isPending || missingAssignment}>{!manager && <option value="">All branches</option>}{(branchList.data || []).map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select>}
       {['overview','sales'].includes(tab) && <button onClick={exportReport} disabled={exporting || report.isPending || report.isError || missingAssignment}><Download size={14}/>{exporting ? 'Exporting…' : 'Export sales'}</button>}
     </div></div>
     <div className="reports-tabs">{tabs.filter(([key]) => !['customers','suppliers'].includes(key) || businessAdmin(session.data?.role)).map(([key,label]) => <button key={key} className={tab === key ? 'active' : ''} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
-    {branchList.isError ? <div className="reports-state" role="alert">{branchList.error.message}<button onClick={() => branchList.refetch()}>Try again</button></div> : missingAssignment ? <div className="role-scope-note">Ask your owner or administrator to assign a branch before viewing reports.</div> : report.isPending ? <div className="reports-state" role="status">Loading report…</div> : report.isError ? <div className="reports-state" role="alert">{report.error.message}<button onClick={() => report.refetch()}>Try again</button></div> : <>
+    {branchList.isError ? <div className="reports-state" role="alert">{branchList.error.message}<button onClick={() => branchList.refetch()}>Try again</button></div> : missingAssignment ? <div className="role-scope-note">Ask your owner or administrator to assign a branch before viewing reports.</div> : tab === 'profit' ? <ProfitTab account={session.data} branchList={branchList}/> : report.isPending ? <div className="reports-state" role="status">Loading report…</div> : report.isError ? <div className="reports-state" role="alert">{report.error.message}<button onClick={() => report.refetch()}>Try again</button></div> : <>
       {['overview','sales'].includes(tab) ? <OverviewReport data={data} sales={tab === 'sales'}/> : tab === 'inventory' ? <InventoryReport data={data} branchName={branchName} productName={productName}/> : tab === 'products' ? <Panel title="Top-selling products"><ReportTable rows={(data.bestSelling || []).map(row => [productName(row[0]),row[1],money(row[2])])} headers={['Product','Quantity sold','Revenue']}/></Panel> : <div className="reports-kpis"><Kpi icon={Users} label={`Total ${tab}`} value={data.total || 0} detail="Current business total"/><Kpi icon={Users} label="Active" value={data.active || 0} detail="Current business total"/></div>}
       {['overview','inventory','products'].includes(tab) && <div className="report-panel"><p>Current inventory snapshot · category totals reflect the selected branch.</p><InventoryByCategory branchId={selectedBranch}/></div>}
     </>}

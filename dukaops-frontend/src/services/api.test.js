@@ -13,6 +13,45 @@ function mockRequest(t, body, status = 200, contentType = 'text/csv') {
   t.after(() => { globalThis.fetch = originalFetch; globalThis.sessionStorage = originalSession; globalThis.localStorage = originalLocal })
   return requests
 }
+
+test('profit reports preserve inclusive calendar dates, branch scope and expense paging', async t => {
+  const requests = mockRequest(t, '{}', 200, 'application/json')
+  const filters = { branchId:'assigned-branch',from:'2020-01-01',to:'2020-01-31' }
+  await api.profit(filters)
+  await api.profitExpenses({...filters,page:2,includeVoided:true})
+  await api.missingSaleCosts({...filters,page:1})
+  assert.equal(new URL(requests[0].url).pathname, '/api/reports/profit')
+  for(const request of requests) {
+    const url = new URL(request.url)
+    assert.equal(url.searchParams.get('branchId'), filters.branchId)
+    assert.equal(url.searchParams.get('from'), filters.from)
+    assert.equal(url.searchParams.get('to'), filters.to)
+  }
+  assert.equal(new URL(requests[1].url).searchParams.get('includeVoided'), 'true')
+  assert.equal(new URL(requests[1].url).searchParams.get('page'), '2')
+})
+
+test('expense retries retain their key and cost corrections preserve verified zero cost', async t => {
+  const requests = mockRequest(t, '{}', 200, 'application/json')
+  const expense = {requestKey:'retry-key',branchId:'branch',incurredOn:'2020-01-10',amount:'10.25',description:'Rent',category:'RENT'}
+  await api.createExpense(expense)
+  await api.voidExpense('expense-id', 'Duplicate receipt')
+  await api.recordSaleCost('item-id', {unitCost:'0',reason:'Verified invoice'})
+  assert.deepEqual(JSON.parse(requests[0].options.body), expense)
+  assert.deepEqual(JSON.parse(requests[1].options.body), {reason:'Duplicate receipt'})
+  assert.equal(requests[2].options.method, 'PUT')
+  assert.deepEqual(JSON.parse(requests[2].options.body), {unitCost:'0',reason:'Verified invoice'})
+})
+
+test('immutable cost conflicts show the server explanation', async t => {
+  mockRequest(t, '{"message":"This sale already has a recorded cost."}', 409, 'application/json')
+  await assert.rejects(api.recordSaleCost('item', {unitCost:3,reason:'Invoice'}), /already has a recorded cost/)
+})
+
+test('invalid profit date ranges show a useful read error', async t => {
+  mockRequest(t, '{"message":"Choose a valid date range of up to 366 days."}', 400, 'application/json')
+  await assert.rejects(api.profit({from:'2020-02-01',to:'2020-01-01'}), /valid date range/)
+})
 test('CSV downloads stay text and preserve the selected branch and date range', async t => {
   const csv = 'id,customer,total\norder,Example,10\n'
   const requests = mockRequest(t, csv)

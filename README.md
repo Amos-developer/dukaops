@@ -10,7 +10,7 @@ DukaOps is a business management application that helps retailers manage invento
 - **Transfers:** Move stock between branches with approval, dispatch, and receiving.
 - **Business contacts:** Manage customers and suppliers, with customer purchase history and spending totals.
 - **Team access:** Assign roles and branch permissions to staff.
-- **Reports:** Review sales performance and inventory activity.
+- **Reports:** Review sales, branch profit, operating expenses, and inventory activity.
 
 ## Technology Stack
 

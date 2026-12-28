@@ -85,7 +85,8 @@ try {
 
     Write-Host 'Waiting for the backend...'
     $healthy = $false
-    for ($attempt = 0; $attempt -lt 60; $attempt++) {
+    $backendDeadline = [DateTime]::UtcNow.AddMinutes(5)
+    while ([DateTime]::UtcNow -lt $backendDeadline) {
         try {
             $health = Invoke-RestMethod 'http://localhost:8001/actuator/health' -TimeoutSec 2
             if ($health.status -eq 'UP') { $healthy = $true; break }

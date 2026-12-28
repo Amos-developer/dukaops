@@ -1,6 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { assignableRoles, canAccessSettings, canManageMember, canVisit, homePath, canUsePurchases, canManagePurchases, canUseTransfers, canApproveTransfers, canManageCustomers, canSelectSaleCustomer } from './permissions.js'
+import { assignableRoles, canAccessSettings, canManageMember, canVisit, homePath, canUsePurchases, canManagePurchases, canUseTransfers, canApproveTransfers, canManageCustomers, canSelectSaleCustomer, canViewProfit, canManageProfit } from './permissions.js'
+
+test('profit readers include managers, but expense and historical cost management stays administrative', () => {
+  for (const role of ['OWNER','ADMIN','MANAGER','STAFF',undefined,'SUPER_ADMIN']) {
+    assert.equal(canViewProfit(role), ['OWNER','ADMIN','MANAGER'].includes(role))
+    assert.equal(canManageProfit(role), ['OWNER','ADMIN'].includes(role))
+  }
+})
 
 const matrix = {
   OWNER: ['/dashboard','/inventory','/products','/movements','/sales','/branches','/team','/customers','/reports','/settings','/help'],
