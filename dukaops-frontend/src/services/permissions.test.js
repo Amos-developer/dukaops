@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { assignableRoles, canAccessSettings, canManageMember, canVisit, homePath, canUsePurchases, canManagePurchases, canUseTransfers, canApproveTransfers } from './permissions.js'
+import { assignableRoles, canAccessSettings, canManageMember, canVisit, homePath, canUsePurchases, canManagePurchases, canUseTransfers, canApproveTransfers, canManageCustomers, canSelectSaleCustomer } from './permissions.js'
 
 const matrix = {
   OWNER: ['/dashboard','/inventory','/products','/movements','/sales','/branches','/team','/customers','/reports','/settings','/help'],
@@ -8,6 +8,12 @@ const matrix = {
   MANAGER: ['/dashboard','/inventory','/products','/movements','/sales','/branches','/customers','/reports','/settings','/help'],
   STAFF: ['/inventory','/sales','/settings','/help'],
 }
+test('customer profiles and spending stay administrative while each sales role can select customers', () => {
+  for (const role of ['OWNER','ADMIN','MANAGER','STAFF',undefined,'SUPER_ADMIN']) {
+    assert.equal(canManageCustomers(role), ['OWNER','ADMIN'].includes(role))
+    assert.equal(canSelectSaleCustomer(role), ['OWNER','ADMIN','MANAGER','STAFF'].includes(role))
+  }
+})
 test('purchase access distinguishes receiving from order and payment management', () => {
   for (const role of ['OWNER','ADMIN','MANAGER','STAFF',undefined]) {
     assert.equal(canUsePurchases(role), ['OWNER','ADMIN','MANAGER'].includes(role))

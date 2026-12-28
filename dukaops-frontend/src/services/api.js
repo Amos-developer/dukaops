@@ -75,6 +75,10 @@ async function apiRequest(path, method, payload) {
   }
   if (response.status === 401) throw new Error('We could not sign you in. Please check your email and password.')
   if (response.status === 403) throw new Error('You do not have permission to complete this action.')
+  if ((path.startsWith('/contacts/') || path.startsWith('/sales/')) && !response.ok) {
+    const failure = await response.json().catch(() => null)
+    throw new Error(failure?.message || 'We could not save these details. Review the information and try again.')
+  }
   if (path.startsWith('/purchases') && !response.ok) {
     const failure = await response.json().catch(() => null)
     throw new Error(failure?.message || (response.status === 409 ? 'This order changed. Refresh it before trying again.' : 'We could not save this purchase. Check the details and try again.'))
@@ -111,6 +115,12 @@ async function apiFetchCollection(path) {
 }
 
 export const api = {
+  customers: (filters = {}) => apiFetch(`/contacts/customers?${new URLSearchParams(Object.entries({ size: 10, ...filters }).filter(([, value]) => value !== ''))}`),
+  customer: id => apiFetch(`/contacts/customers/${id}`),
+  customerHistory: (id, { page = 0, status = '' } = {}) => apiFetch(`/contacts/customers/${id}/sales?${new URLSearchParams({ page, status })}`),
+  saleCustomers: ({ branchId, search = '', page = 0 }) => apiFetch(`/sales/customers?${new URLSearchParams({ branchId, search, page })}`),
+  unlinkedSales: ({ search = '', page = 0 } = {}) => apiFetch(`/sales/unlinked-orders?${new URLSearchParams({ search, page })}`),
+  linkSaleCustomer: (id, customerId) => apiRequest(`/sales/orders/${id}/customer`, 'PUT', { customerId }),
   transfers: (filters = {}) => apiFetch(`/transfers?${new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ''))}`),
   transfer: id => apiFetch(`/transfers/${id}`),
   transferOptions: (sourceBranchId = '') => apiFetch(`/transfers/options${sourceBranchId ? `?${new URLSearchParams({ sourceBranchId })}` : ''}`),

@@ -1,5 +1,8 @@
 services:
   backend:
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://host.docker.internal:5432/${POSTGRES_DB:-dukaops_db}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://host.docker.internal:${DB_PORT:-5432}/${POSTGRES_DB:-${DB_NAME:-dukaops_db}}
+      POSTGRES_DB: ${POSTGRES_DB:-${DB_NAME:-dukaops_db}}
+      POSTGRES_USER: ${POSTGRES_USER:-${DB_USER:-postgres}}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-${DB_PASSWORD:?Set DB_PASSWORD in the project .env file}}
       MANAGEMENT_HEALTH_MAIL_ENABLED: ${MAIL_HEALTH_ENABLED:-false}

@@ -4,6 +4,8 @@ export const canUsePurchases = inventoryManager
 export const canManagePurchases = businessAdmin
 export const canUseTransfers = inventoryManager
 export const canApproveTransfers = businessAdmin
+export const canManageCustomers = businessAdmin
+export const canSelectSaleCustomer = role => ['OWNER', 'ADMIN', 'MANAGER', 'STAFF'].includes(role)
 export const roleLabel = role => ({ OWNER: 'Owner', ADMIN: 'Admin', MANAGER: 'Manager', STAFF: 'Staff' }[role] || 'Account')
 export const homePath = role => role === 'STAFF' ? '/inventory' : '/dashboard'
 export const assignableRoles = role => role === 'OWNER' ? ['ADMIN', 'MANAGER', 'STAFF'] : role === 'ADMIN' ? ['MANAGER', 'STAFF'] : []

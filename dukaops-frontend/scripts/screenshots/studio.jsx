@@ -1,7 +1,7 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import AppShell from '../../src/components/layout/AppShell'
 import DashboardPage from '../../src/views/DashboardPage'
 import InventoryPage from '../../src/views/InventoryPage'
@@ -39,6 +39,8 @@ import '../../src/styles/feedback.css'
 import '../../src/styles/contacts-page.css'
 
 if (import.meta.env.DEV) {
+  // Preview only: use seeded records even when a page explicitly enables a query.
+  onlineManager.setOnline(false)
   const params = new URLSearchParams(window.location.search)
   const requestedRole = params.get('role')?.toUpperCase() || 'OWNER'
   const role = ['OWNER','ADMIN','MANAGER','STAFF'].includes(requestedRole) ? requestedRole : 'OWNER'
@@ -62,13 +64,14 @@ if (import.meta.env.DEV) {
   client.setQueryData(['branches'], { branches: visibleBranches })
   client.setQueryData(['products'], { products })
   client.setQueryData(['categories'], ['Groceries','Beverages','Household'].map(name => ({ id: name.toLowerCase(), name, active: true })))
-  client.setQueryData(['customer-summary'], { totalCustomers: 12, activeCustomers: 10 })
+  client.setQueryData(['customer-summary'], { totalCustomers: 1, activeCustomers: 1, totalSpent: 250000 })
   const summary = { revenue: 1485000, completedSales: 24, totalOrders: 27, pendingOrders: 3, averageSaleValue: 61875, lowStockProducts: 2 }
   client.setQueryData(['sales-summary'], summary)
   client.setQueryData(['sales-orders','',''], { content: [] })
   client.setQueryData(['sales-user'], account)
   client.setQueryData(['sales-branches',user.tenantId], visibleBranches)
   client.setQueryData(['sales-products'], products)
+  for (const branch of visibleBranches) client.setQueryData(['pos-stock',branch.id], stock.filter(item=>item.branchId===branch.id))
   client.setQueryData(['category-branches',user.tenantId], visibleBranches)
   const categoryTotals = records => ({ totalQuantity: records.reduce((sum,item) => sum + item.quantity,0), categories: categoryInventory.categories.map(category => ({ ...category, quantity: records.filter(item => products.find(product => product.id === item.productId)?.categoryId === category.categoryId).reduce((sum,item) => sum + item.quantity,0) })) })
   client.setQueryData(['category-inventory','','quantity'], categoryTotals(stock))
@@ -95,9 +98,23 @@ if (import.meta.env.DEV) {
   client.setQueryData(['transfer-options',''],{sourceBranches:visibleBranches,destinationBranches:branches,products:[]})
   for(const branch of visibleBranches) client.setQueryData(['transfer-options',branch.id],{sourceBranches:visibleBranches,destinationBranches:branches,products:products.slice(0,2).map(product=>({productId:product.id,productName:product.name,sku:product.sku,available:30}))})
   const requestedScreen = params.get('screen') || 'dashboard'
+  const demoCustomer = { id:'c213098f-45bc-4da2-a22c-860513528992',name:'Asha Mashauri',phone:'+255712345678',email:'asha@example.com',address:'Dar es Salaam',notes:'Prefers collection from the main branch.',status:'ACTIVE',createdAt:'2026-06-01T08:00:00Z',updatedAt:'2026-12-27T11:00:00Z',totalOrders:3,completedOrders:2,totalSpent:250000,lastPurchaseAt:'2026-12-27T11:00:00Z' }
+  const demoHistory = [
+    {id:'ef0cb950-a5c3-47ab-b788-5f56f1830652',branchId:branches[0].id,branchName:branches[0].name,customerId:demoCustomer.id,customerName:demoCustomer.name,customerPhone:demoCustomer.phone,status:'COMPLETED',totalAmount:185000,createdAt:'2026-12-27T11:00:00Z',items:[{productId:products[0].id,productName:products[0].name,sku:products[0].sku,quantity:10,unitPrice:18500,lineTotal:185000}]},
+    {id:'bb6faf5e-28dc-439a-ab1d-eeb8a940f475',branchId:branches[1].id,branchName:branches[1].name,customerId:demoCustomer.id,customerName:demoCustomer.name,customerPhone:demoCustomer.phone,status:'COMPLETED',totalAmount:65000,createdAt:'2026-12-26T09:00:00Z',items:[{productId:products[1].id,productName:products[1].name,sku:products[1].sku,quantity:10,unitPrice:6500,lineTotal:65000}]},
+    {id:'7d41dc60-d1b1-43f9-b731-5db18d8ccb7f',branchId:branches[0].id,branchName:branches[0].name,customerId:demoCustomer.id,customerName:demoCustomer.name,customerPhone:demoCustomer.phone,status:'PENDING',totalAmount:18500,createdAt:'2026-12-28T09:00:00Z',items:[{productId:products[0].id,productName:products[0].name,sku:products[0].sku,quantity:1,unitPrice:18500,lineTotal:18500}]},
+  ]
+  const demoUnlinked = {id:'7ef117e0-dd4c-4a77-b999-fd5e8a3e684b',branchId:branches[0].id,branchName:branches[0].name,customerId:null,customerName:'Recorded customer',customerPhone:'+255712121212',status:'COMPLETED',totalAmount:74000,createdAt:'2026-12-25T09:00:00Z'}
+  client.setQueryData(['customer-directory',{search:'',status:'',sort:'newest',page:0}],{content:[demoCustomer],totalElements:1,totalPages:1})
+  client.setQueryData(['customer-details',demoCustomer.id],demoCustomer)
+  client.setQueryData(['customer-history',demoCustomer.id,'',0],{content:demoHistory,totalElements:3,totalPages:1})
+  client.setQueryData(['customer-history',demoCustomer.id,'COMPLETED',0],{content:demoHistory.filter(item=>item.status==='COMPLETED'),totalElements:2,totalPages:1})
+  client.setQueryData(['customer-unlinked-sales','',0],{content:[demoUnlinked],totalElements:1,totalPages:1})
+  for(const item of demoHistory)client.setQueryData(['customer-sale',item.id],item)
+  for(const branch of visibleBranches)for(const search of ['As','Ash','Asha'])client.setQueryData(['pos-customer-search',branch.id,search,0],{content:[{id:demoCustomer.id,name:demoCustomer.name,phone:demoCustomer.phone}],totalElements:1,totalPages:1})
   const screen = requestedScreen==='transfers' ? (canUseTransfers(role)?'transfers':'inventory') : canVisit(role,requestedScreen==='purchases'?'/customers':`/${requestedScreen}`) ? requestedScreen : homePath(role).slice(1)
-  const pages = { dashboard:DashboardPage,inventory:InventoryPage,transfers:InventoryPage,movements:StockMovementsPage,products:ProductsPage,branches:BranchesPage,team:TeamPage,settings:SettingsPage,reports:ReportsPage,sales:SalesPage,purchases:ContactsPage }
+  const pages = { dashboard:DashboardPage,inventory:InventoryPage,transfers:InventoryPage,movements:StockMovementsPage,products:ProductsPage,branches:BranchesPage,team:TeamPage,settings:SettingsPage,reports:ReportsPage,sales:SalesPage,purchases:ContactsPage,customers:ContactsPage }
   const Page = pages[screen] || InventoryPage
   const section = params.get('section')
-  createRoot(document.getElementById('root')).render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[screen==='transfers'?'/inventory?tab=transfers':screen==='purchases'?'/customers?type=suppliers&tab=purchases':`/${screen}${section ? `?section=${section}` : ''}`]}><FeedbackProvider><AppShell><Page /></AppShell></FeedbackProvider></MemoryRouter></QueryClientProvider>)
+  createRoot(document.getElementById('root')).render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[screen==='customers'&&params.get('detail')==='1'?`/customers?customerId=${demoCustomer.id}`:screen==='transfers'?'/inventory?tab=transfers':screen==='purchases'?'/customers?type=suppliers&tab=purchases':`/${screen}${section ? `?section=${section}` : ''}`]}><FeedbackProvider><AppShell><Page /></AppShell></FeedbackProvider></MemoryRouter></QueryClientProvider>)
 }
