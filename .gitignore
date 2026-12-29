@@ -26,4 +26,3 @@ replay_pid*
 # Local environment variables
 .env
 .env.*
-!.env.example
